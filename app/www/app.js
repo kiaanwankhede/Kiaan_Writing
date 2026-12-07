@@ -16,7 +16,7 @@
   var SHAPES = D.SHAPES, SETS = D.SETS, NAMES = D.NAMES;
   var REWARDS = window.PP_REWARDS || [];
   var STORE_KEY = 'l2w.v3';   // revamp: starts fresh
-  var UI = 'img/ui/', PIC = 'img/r/';
+  var UI = 'img/ui/', PIC = 'img/p/';
 
   // n = characters per screen, size = share of the writing area's height,
   // tol = how far (in 1/100ths of a character) the pen may wander from the path.
@@ -571,7 +571,7 @@
     var r = REWARDS[deck.order[deck.pos++]];
     data.rewardPos = (data.rewardPos || 0) + 1;
     save();
-    return { w: r.w, src: r.src || PIC + r.i + '.svg', count: key && /[1-9]/.test(key) ? +key : 1, num: key && /[1-9]/.test(key) ? key : null };
+    return { w: r.w, src: PIC + r.p + '.webp', count: key && /[1-9]/.test(key) ? +key : 1, num: key && /[1-9]/.test(key) ? key : null };
   }
 
   // ---------------------------------------------------------------- screens

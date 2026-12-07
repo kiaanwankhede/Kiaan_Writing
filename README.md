@@ -15,7 +15,7 @@ Built as an **Android app for a Lenovo tablet with a stylus**.
 ## What the app does
 
 - **Numbers 1–9 and capital letters A–Z, mixed.** They come in easiest-shape order: straight lines first (1 L T I), then curves, then slanted lines. He starts with three characters. A new one joins once each current one has had 3 sets, with up to five on the early tracing steps at a time.
-- **Five writes, then one picture.** He writes the same character five times (3, 5, 8 or 10 in the Grown-ups area), with a dot filling for each write. Then he sees exactly one picture, with its word in letter tiles, read out and spelled. For a letter, the word starts with that letter (L gives "Lollipop"), and no picture repeats until all for that letter have been seen. For a number, he sees that many of the picture, to count along. There is no picture bank for him to pick from.
+- **Five writes, then one picture.** He writes the same character five times (3, 5, 8 or 10 in the Grown-ups area), with a dot filling for each write. Then he sees exactly one picture, with its word in letter tiles, read out and spelled. For a letter, the word starts with that letter (L gives "Lollipop"), and no picture repeats until all for that letter have been seen. For a number, he sees that many of the picture, to count along. There is no picture bank for him to pick from. The library has 614 calm pictures of single everyday objects on plain backgrounds, with at least 10 for every letter; letters with few words of their own (X, Q, Z) also use words that contain the letter, such as box and fox.
 - **A step for every character.** Each character moves through its own 12 steps: tracing on a thick road (1–6: smaller, less room, guide fading from arrows to dots to a faint path), a dotted outline (7–8), copying a model with no path (9–10) and writing it from memory when the voice says it (11–12). So "1" can be at copying while "8" is still on the road.
 - **The app decides the difficulty.** There is no hurry: a character moves up one step only after 4 good sets in a row (8★ or more) spread over at least 3 different days, and at most one step a day. A faster pace (2 good sets) is a Grown-ups setting. It moves down after a set under 4★. In the Grown-ups area you can nudge any character with − and +, or stop the app changing steps.
 - **Keeping his interest.** If two writes in a set go badly (very low stars, the path was needed, or three restarts), the set gets easier at once and ends after one more write, so every set ends on a success. The same character never comes twice in a row, and characters not seen for a few days come back.
@@ -56,7 +56,7 @@ npm run android:build
 # → app/android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Pictures and words live in `app/www/rewards.js`, number and letter shapes in `app/www/letters.js`, and levels, scoring and the shape check in `app/www/app.js`.
+Pictures live in `app/www/img/p/` and their words in `app/www/rewards.js`, number and letter shapes in `app/www/letters.js`, and levels, scoring and the shape check in `app/www/app.js`.
 After changing anything in `app/www`, run `npm run android:build` again.
 
 To check the screens quickly on a computer: `cd app/www && python3 -m http.server 8000`, then open http://localhost:8000. In a browser, speech uses the browser's own voice.
@@ -74,5 +74,6 @@ git subtree push --prefix docs origin gh-pages
 
 ## Credits
 
-- Pictures: [Twemoji](https://github.com/jdecked/twemoji) by Twitter/X and contributors, CC BY 4.0.
+- Reward pictures: [Openclipart](https://openclipart.org), public domain, no credit required. 614 pictures for 346 words, each chosen by a picker and approved by a second parent-style reviewer.
+- Star and thumbs-up icons: [Twemoji](https://github.com/jdecked/twemoji), CC BY 4.0.
 - Fonts: Nunito and Nunito Sans, SIL Open Font License.
