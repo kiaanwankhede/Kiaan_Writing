@@ -15,7 +15,7 @@
   var D = window.PP_DATA;
   var SHAPES = D.SHAPES, SETS = D.SETS, NAMES = D.NAMES;
   var REWARDS = window.PP_REWARDS || [];
-  var STORE_KEY = 'picturepen.v2';
+  var STORE_KEY = 'l2w.v3';   // revamp: starts fresh
   var UI = 'img/ui/', PIC = 'img/r/';
 
   // n = characters per screen, size = share of the writing area's height,
@@ -25,35 +25,21 @@
   //   n = characters per screen, size = share of the writing area's height
   //   (or mm = cap height in millimetres), tol = room to wander off the path in
   //   1/100ths of a character, guide = what helps him.
+  // Every character has its own step on this ladder (see chState). n = how many fit on
+  // one screen; a set of writes (5 by default) is spread over as many screens as needed.
   var LEVELS = [
-    // Stage 1 · tracing on a road
-    { n: 1, size: 0.96, tol: 18,  guide: 'strong', stage: 1, note: '1 per screen · very big · lots of room · arrows' },
-    { n: 1, size: 0.96, tol: 15,  guide: 'strong', stage: 1, note: '1 per screen · very big · plenty of room · arrows' },
-    { n: 1, size: 0.86, tol: 15,  guide: 'strong', stage: 1, note: '1 per screen · big · plenty of room · arrows' },
-    { n: 2, size: 0.86, tol: 15,  guide: 'strong', stage: 1, note: '2 per screen · big · plenty of room · arrows' },
-    { n: 2, size: 0.86, tol: 12,  guide: 'strong', stage: 1, note: '2 per screen · big · good room · arrows' },
-    { n: 2, size: 0.86, tol: 12,  guide: 'medium', stage: 1, note: '2 per screen · big · good room · dots only' },
-    { n: 2, size: 0.74, tol: 12,  guide: 'medium', stage: 1, note: '2 per screen · medium · good room · dots only' },
-    { n: 3, size: 0.74, tol: 12,  guide: 'medium', stage: 1, note: '3 per screen · medium · good room · dots only' },
-    { n: 3, size: 0.74, tol: 10,  guide: 'medium', stage: 1, note: '3 per screen · medium · some room · dots only' },
-    { n: 3, size: 0.74, tol: 10,  guide: 'light',  stage: 1, note: '3 per screen · medium · some room · faint path' },
-    { n: 3, size: 0.62, tol: 10,  guide: 'light',  stage: 1, note: '3 per screen · smaller · some room · faint path' },
-    { n: 3, size: 0.62, tol: 8,   guide: 'light',  stage: 1, note: '3 per screen · smaller · less room · faint path' },
-    { n: 4, size: 0.62, tol: 8,   guide: 'light',  stage: 1, note: '4 per screen · smaller · less room · faint path' },
-    { n: 4, size: 0.62, tol: 6.5, guide: 'light',  stage: 1, note: '4 per screen · smaller · tight · faint path' },
-    // Stage 2 · dotted outline, like the printed practice sheet
-    { n: 2, size: 0.74, tol: 10,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · 2 per screen · medium · some room' },
-    { n: 3, size: 0.74, tol: 10,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · 3 per screen · medium · some room' },
-    { n: 3, size: 0.62, tol: 8,   guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · 3 per screen · smaller · less room' },
-    // Stage 3 · free writing: copy the model
-    { n: 1, size: 0.80, tol: 12,  guide: 'free', stage: 3, model: true, startDot: true, note: 'Copy the model · 1 per screen · big' },
-    { n: 2, size: 0.80, tol: 12,  guide: 'free', stage: 3, model: true, startDot: true, note: 'Copy the model · 2 per screen · big' },
-    { n: 3, mm: 22,     tol: 10,  guide: 'free', stage: 3, model: true, startDot: true, note: 'Copy the model · 3 per screen · school-paper size' },
-    { n: 4, mm: 22,     tol: 10,  guide: 'free', stage: 3, model: true, startDot: true, note: 'Copy the model · 4 in a row · school-paper size' },
-    // Stage 4 · hear it, write it: no model at all
-    { n: 1, size: 0.80, tol: 12,  guide: 'memory', stage: 4, note: 'Hear it, write it · 1 per screen · big' },
-    { n: 3, mm: 22,     tol: 10,  guide: 'memory', stage: 4, note: 'Hear it, write it · 3 per screen · school-paper size' },
-    { n: 5, mm: 22,     tol: 10,  guide: 'memory', stage: 4, note: 'Hear it, write it · 5 in a row · school-paper size' }
+    { n: 1, size: 0.96, tol: 18, guide: 'strong', stage: 1, note: 'Trace · very big · lots of room · arrows' },
+    { n: 1, size: 0.86, tol: 15, guide: 'strong', stage: 1, note: 'Trace · big · plenty of room · arrows' },
+    { n: 1, size: 0.86, tol: 12, guide: 'medium', stage: 1, note: 'Trace · big · good room · dots only' },
+    { n: 2, size: 0.74, tol: 12, guide: 'medium', stage: 1, note: 'Trace · medium · good room · dots only' },
+    { n: 2, size: 0.74, tol: 10, guide: 'light',  stage: 1, note: 'Trace · medium · some room · faint path' },
+    { n: 3, size: 0.62, tol: 8,  guide: 'light',  stage: 1, note: 'Trace · smaller · less room · faint path' },
+    { n: 2, size: 0.74, tol: 10, guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · medium' },
+    { n: 3, size: 0.62, tol: 8,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · smaller' },
+    { n: 1, size: 0.80, tol: 12, guide: 'free',   stage: 3, model: true, startDot: true, note: 'Copy the model · big' },
+    { n: 3, mm: 22,     tol: 10, guide: 'free',   stage: 3, model: true, startDot: true, note: 'Copy the model · school-paper size' },
+    { n: 1, size: 0.80, tol: 12, guide: 'memory', stage: 4, note: 'Hear it, write it · big' },
+    { n: 3, mm: 22,     tol: 10, guide: 'memory', stage: 4, note: 'Hear it, write it · school-paper size' }
   ];
   // Saved levels from older versions, mapped onto today's 24 levels:
   // v1 had 9 levels; v2 had 22 (its 21-22 are now 22-23).
@@ -71,7 +57,7 @@
 
   var DEFAULTS = {
     settings: {
-      name: '', set: 'numbers', order: 'steps', turns: '5',
+      name: '', set: 'both', order: 'steps', turns: '3', repeats: '5',
       levelMode: 'auto', fixedLevel: '1',
       demo: 'fade', voice: 'spell', chime: 'on', calm: prefersReduced ? 'on' : 'off', palm: 'on', sheet: 'weak', restart: 'number', statsRange: '30'
     },
@@ -491,9 +477,33 @@
   }
 
   // ---------------------------------------------------------------- levels
+  // Each character has its own step. hist = stars of recent sets at this step.
+  function chState(k) {
+    if (!data.ch) data.ch = {};
+    return data.ch[k] || (data.ch[k] = { lv: 1, hist: [], sets: 0, last: 0 });
+  }
+  // Average step of the characters he has practised (for the Stats chart).
   function currentLevel() {
-    var n = S.levelMode === 'fixed' ? parseInt(S.fixedLevel, 10) : data.level;
-    return clamp(n || 1, 1, LEVELS.length);
+    var ks = Object.keys(data.ch || {}).filter(function (k) { return data.ch[k].sets > 0; });
+    if (!ks.length) return 1;
+    return clamp(Math.round(ks.reduce(function (a, k) { return a + data.ch[k].lv; }, 0) / ks.length), 1, LEVELS.length);
+  }
+  // After a set: the app works out by itself whether this character moves up or down.
+  //  up   - two sets in a row averaging 8 stars or more, or one near-perfect set (9.5+)
+  //         done with no demo and no help; at most 2 steps up per character per day
+  //  down - a set under 4 stars, or a set that had to be made easier half-way
+  function updateMastery(set) {
+    var ch = chState(set.key), st = avgStars(set.scores), today = dayKey(Date.now());
+    ch.sets++; ch.last = Date.now(); ch.moved = 0;
+    if (S.levelMode === 'fixed') return;
+    if (set.eased) { ch.moved = set.lv - ch.lv; ch.lv = set.lv; ch.hist = []; return; }
+    if (st < 4) { if (ch.lv > 1) { ch.lv--; ch.moved = -1; } ch.hist = []; return; }
+    ch.hist.push(Math.round(st * 10) / 10);
+    if (ch.hist.length > 3) ch.hist = ch.hist.slice(-3);
+    var ups = ch.upDay === today ? ch.upN || 0 : 0;
+    var two = ch.hist.length >= 2 && ch.hist[ch.hist.length - 1] >= 8 && ch.hist[ch.hist.length - 2] >= 8;
+    var fast = st >= 9.5 && set.own;
+    if ((two || fast) && ch.lv < LEVELS.length && ups < 2) { ch.lv++; ch.moved = 1; ch.hist = []; ch.upDay = today; ch.upN = ups + 1; }
   }
   // Level changes wait for the next session, so the screen never changes
   // unexpectedly in the middle of practice.
@@ -528,16 +538,27 @@
     if (avoidFirst !== undefined && a[0] === avoidFirst && n > 1) { a.push(a.shift()); }
     return a;
   }
-  function nextReward() {
+  // One picture per set. For a letter, the word starts with that letter (a different
+  // picture each time until every picture for that letter has been seen). For a number,
+  // any picture, shown that many times.
+  function nextReward(key) {
     if (!REWARDS.length) return { w: 'Star', src: UI + 'star.svg' };
-    if (!data.rewardDeck || data.rewardDeck.length !== REWARDS.length || data.rewardPos >= data.rewardDeck.length) {
-      var last = data.rewardDeck && data.rewardDeck.length ? data.rewardDeck[data.rewardDeck.length - 1] : undefined;
-      data.rewardDeck = shuffled(REWARDS.length, last);
-      data.rewardPos = 0;
+    var L = key && /[A-Z]/.test(key) ? key : null, pool = [];
+    REWARDS.forEach(function (r, i) { if (!L || r.w.charAt(0).toUpperCase() === L) pool.push(i); });
+    if (L && !pool.length) REWARDS.forEach(function (r, i) { if (r.w.toUpperCase().indexOf(L) !== -1) pool.push(i); });
+    if (!pool.length) REWARDS.forEach(function (r, i) { pool.push(i); });
+    if (!data.decks) data.decks = {};
+    var dk = L || '#', deck = data.decks[dk];
+    if (!deck || deck.n !== pool.length || deck.pos >= deck.order.length) {
+      var last = deck && deck.order.length ? deck.order[deck.order.length - 1] : -1, order = pool.slice();
+      for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+      if (order.length > 1 && order[0] === last) { order.push(order.shift()); }
+      deck = data.decks[dk] = { n: pool.length, order: order, pos: 0 };
     }
-    var r = REWARDS[data.rewardDeck[data.rewardPos++]];
+    var r = REWARDS[deck.order[deck.pos++]];
+    data.rewardPos = (data.rewardPos || 0) + 1;
     save();
-    return { w: r.w, src: PIC + r.i + '.svg' };
+    return { w: r.w, src: r.src || PIC + r.i + '.svg', count: key && /[1-9]/.test(key) ? +key : 1, num: key && /[1-9]/.test(key) ? key : null };
   }
 
   // ---------------------------------------------------------------- screens
@@ -591,34 +612,45 @@
   // alike), then slanted lines (7 2), then two-stroke numbers (5 4), and the crossing 8 last.
   // Letters: straight lines, then curves, then diagonals. He starts with two, and the next
   // one is added between sessions once every current one averages 7 stars or more.
-  var INTRO = {
-    numbers: ['1', '9', '3', '6', '7', '2', '5', '4', '8'],
-    letters: ['L', 'T', 'I', 'E', 'F', 'H', 'C', 'O', 'U', 'D', 'P', 'B', 'J', 'G', 'S', 'Q', 'R', 'V', 'A', 'N', 'M', 'K', 'W', 'X', 'Y', 'Z']
-  };
+  // Numbers and letters mixed, by the strokes they need: straight lines first (1 L T I),
+  // then curves, then slanted lines, and the crossing shapes last.
+  var MERGED = ['1', 'L', 'T', 'I', '9', '3', 'E', 'F', 'H', '6', 'O', 'C', '7', '2', 'U', 'D', '5', '4', 'P', 'B', 'J', 'G', 'S', 'Q', '8', 'R', 'V', 'A', 'N', 'M', 'K', 'W', 'X', 'Y', 'Z'];
   function introOrder() {
-    var keys = setKeys(), out = [];
-    INTRO.numbers.concat(INTRO.letters).forEach(function (k) { if (keys.indexOf(k) !== -1 && out.indexOf(k) === -1) out.push(k); });
+    var keys = setKeys(), out = MERGED.filter(function (k) { return keys.indexOf(k) !== -1; });
     keys.forEach(function (k) { if (out.indexOf(k) === -1) out.push(k); });
     return out;
   }
   function readyKey(k) { var r = rating(k); return !!r && r.tries >= 3 && r.stars >= 7; }
+  // He starts with three characters. A new one joins (between sessions) whenever fewer
+  // than three of his characters are still on the early tracing steps.
   function stepCount() {
     var order = introOrder();
-    if (!data.unlock) data.unlock = {};
-    var n = data.unlock[S.set];
-    if (!n) {
-      // First time: keep what he has already mastered, plus the next one.
-      n = 2;
-      while (n < order.length && order.slice(0, n).every(readyKey)) n++;
-      data.unlock[S.set] = n;
-    }
-    return Math.min(n, order.length);
+    if (!data.introN) data.introN = 3;
+    return Math.min(data.introN, order.length);
   }
-  function practiceKeys() { return S.order === 'steps' ? introOrder().slice(0, stepCount()) : setKeys(); }
+  function practiceKeys() { return introOrder().slice(0, stepCount()); }
   function maybeUnlock() {
-    if (S.order !== 'steps') return;
     var order = introOrder(), n = stepCount();
-    if (n < order.length && order.slice(0, n).every(readyKey)) data.unlock[S.set] = n + 1;
+    var early = order.slice(0, n).filter(function (k) { return chState(k).lv < 4; }).length;
+    if (early < 3 && n < order.length) data.introN = n + 1;
+  }
+  // Which characters to practise this session: more of the ones on low steps, new ones,
+  // and ones not seen for a few days; never the same one twice in a row.
+  function chooseKeys(nSets) {
+    var keys = practiceKeys(), out = [], now = Date.now();
+    for (var s = 0; s < nSets; s++) {
+      var w = keys.map(function (k) {
+        var ch = chState(k);
+        var x = 1 + (LEVELS.length - ch.lv) / 3 + (ch.sets ? 0 : 3) + Math.min(7, (now - (ch.last || 0)) / 864e5) / 2;
+        if (out.indexOf(k) !== -1) x *= 0.15;
+        if (keys.length > 1 && out[out.length - 1] === k) x = 0;
+        return x;
+      });
+      var sum = w.reduce(function (a, b) { return a + b; }, 0), r = Math.random() * sum, i = 0;
+      for (; i < keys.length - 1; i++) { r -= w[i]; if (r <= 0) break; }
+      out.push(keys[i]);
+    }
+    return out;
   }
   function pickChars(total) {
     var keys = setKeys(), q = [], i;
@@ -654,26 +686,31 @@
     }
     return q;
   }
+  // A session is a few sets. A set is R writes of ONE character, then one picture.
   function startSession() {
     unlockSpeech();
-    applyPendingLevel();
     maybeUnlock();
-    var lv = currentLevel(), L = LEVELS[lv - 1];
-    var turns = parseInt(S.turns, 10) || 5;
-    var chars = pickChars(turns * L.n);
-    var queue = [];
-    for (var t = 0; t < turns; t++) queue.push(chars.slice(t * L.n, t * L.n + L.n));
-    session = { level: lv, queue: queue, idx: 0, doneTurn: false, turnScores: [], own: [] };
+    var nSets = parseInt(S.turns, 10) || 3, R = parseInt(S.repeats, 10) || 5;
+    session = {
+      sets: chooseKeys(nSets).map(function (k) { return { key: k, lv: chState(k).lv, R: R, done: 0, scores: [], own: true, poor: 0, eased: false }; }),
+      si: 0, doneTurn: false, turnScores: [], own: []
+    };
     dayRec().sess++;
     save();
     startTurn();
   }
-  function renderStars(el) {
+  // On the writing screen: one dot per write in this set. Elsewhere: one star per set.
+  function renderStars(el, writes) {
     el.innerHTML = '';
-    for (var i = 0; i < session.queue.length; i++) {
-      var li = document.createElement('li');
-      var on = i < session.idx || (i === session.idx && session.doneTurn);
-      li.className = on ? 'on' + (session.own && session.own[i] ? ' super' : '') : (i === session.idx ? 'now' : '');
+    var set = session.sets && session.sets[session.si];
+    var n = writes && set ? set.R : (session.sets ? session.sets.length : 1);
+    for (var i = 0; i < n; i++) {
+      var li = document.createElement('li'), on;
+      if (writes && set) { on = i < set.done; li.className = on ? 'on' : (i === set.done ? 'now' : ''); }
+      else {
+        on = i < session.si || (i === session.si && session.doneTurn);
+        li.className = on ? 'on' + (session.own && session.own[i] ? ' super' : '') : (i === session.si ? 'now' : '');
+      }
       li.innerHTML = '<img src="' + UI + 'star.svg" alt="">';
       el.appendChild(li);
     }
@@ -694,20 +731,21 @@
     };
   }
   function startTurn() {
-    var keys = session.queue[session.idx];
-    var L = LEVELS[session.level - 1];
+    var set = session.sets[session.si];
+    var L = LEVELS[set.lv - 1], keys = [];
+    for (var q = 0; q < Math.min(L.n, set.R - set.done); q++) keys.push(set.key);
     session.doneTurn = false;
     T = {
-      L: L, chars: keys.map(function (k) { return newChar(k, L); }), ci: 0,
+      L: L, lv: set.lv, chars: keys.map(function (k) { return newChar(k, L); }), ci: 0,
       tracking: false, downId: null, downType: '', done: false, glowAt: 0,
       lastProgressAt: performance.now(), demo: null, finger: null, hover: null, nudgeAt: 0, t0: performance.now()
     };
     T.chars[0].m.t0 = performance.now();
     $('trace-label').textContent = L.guide === 'memory' ? 'Listen and write' :
-      keys.length === 1 ? (L.guide === 'free' ? 'Write ' : /[0-9]/.test(keys[0]) ? 'Number ' : 'Letter ') + keys[0] : (L.guide === 'free' ? 'Write ' + keys.join(' ') : '');
+      (L.guide === 'free' ? 'Write ' : /[0-9]/.test(set.key) ? 'Number ' : 'Letter ') + set.key;
     $('btn-hear').hidden = L.guide !== 'memory';
     T.labelText = $('trace-label').textContent;
-    renderStars($('stars-trace'));
+    renderStars($('stars-trace'), true);
     show('trace');
     beginChar(450);
   }
@@ -720,11 +758,11 @@
   function autoDemoDelay(c) {
     if (S.demo === 'off') return null;
     if (S.demo === 'on') return 0;
-    var lv = session.level, st = data.stats[c.key];
+    var g = T.L.guide, st = data.stats[c.key];
     var seen = st && st.stage ? st.stage[T.L.stage] || 0 : 0;
-    if (seen < 2 || lv <= 3) return 0;
-    if (lv <= 9) return 3000;
-    if (lv <= 17) return 5000;
+    if (seen < 2 || g === 'strong') return 0;
+    if (g === 'medium') return 3000;
+    if (g === 'light' || g === 'dotted') return 5000;
     return null;
   }
   function autoDemo(c, after) {
@@ -1026,6 +1064,13 @@
     var stt = data.stats[c.key];
     stt.stage = stt.stage || {};
     stt.stage[T.L.stage] = (stt.stage[T.L.stage] || 0) + 1;
+    var set = session.sets && session.sets[session.si];
+    if (set) {
+      set.scores.push(score); set.done++;
+      if (c.m.shown || c.m.helps || c.assist) set.own = false;
+      if (starsFor(score) <= 3 || c.assist || (c.restarts || 0) >= 3) set.poor++;
+      renderStars($('stars-trace'), true);
+    }
     var dc = dayRec(), a = dc.c[c.key] || (dc.c[c.key] = [0, 0, 0, 0, 0, 0, 0, 0]);
     while (a.length < 8) a.push(0);
     a[0]++; a[1] += starsFor(score); a[2] += c.restarts || 0; a[3] += c.m.lapses; a[4] += c.m.helps;
@@ -1078,20 +1123,34 @@
     return speak(own ? 'All by yourself!' : PRAISE[praiseN++ % PRAISE.length]);
   }
   function turnDone() {
-    var own = T.chars.every(function (c) { return !c.m.shown && !c.m.helps && !c.assist; });
-    session.own[session.idx] = own;
-    T.own = own;
-    praiseP = praise(own);
+    var set = session.sets[session.si];
     var sum = 0;
     T.chars.forEach(function (c) { sum += c.score; });
     var turnScore = sum / T.chars.length;
     session.turnScores.push(turnScore);
-    recordTurnForLevel(turnScore);
     var dd = dayRec();
-    dd.turns++; dd.st += starsFor(turnScore); dd.lv = session.level;
+    dd.turns++; dd.st += starsFor(turnScore);
     dd.ms += Math.min(900000, Math.round(performance.now() - T.t0));
+    // Keeping it fun: two hard writes in one set (very low stars, needed the path, or
+    // three restarts) and the set gets easier straight away and ends after one more write.
+    if (!set.eased && set.poor >= 2 && set.done < set.R) {
+      set.eased = true;
+      if (set.lv > 1 && S.levelMode !== 'fixed') set.lv--;
+      set.R = set.done + 1;
+    }
+    if (set.done < set.R) {
+      save();
+      setTimeout(function () { if (current === 'trace' && session.sets && session.sets[session.si] === set) startTurn(); }, 900);
+      return;
+    }
+    // The set is finished: praise, work out his next step for this character, one picture.
+    session.own[session.si] = set.own;
+    T.own = set.own;
+    praiseP = praise(set.own);
+    updateMastery(set);
+    dd.lv = currentLevel();
     save();
-    setTimeout(showReward, 750);
+    setTimeout(function () { showReward(set.key); }, 750);
   }
 
   // Drawing ---------------------------------------------------------------
@@ -1335,28 +1394,37 @@
 
   // ---------------------------------------------------------------- reward
   var shownReward = null;
-  function showReward() {
-    var rw = nextReward();
+  function showReward(key) {
+    var rw = nextReward(key);
     shownReward = rw;
     dayRec().pics++;
     save();
     session.doneTurn = true;
     renderStars($('stars-reward'));
-    var img = $('reward-img'), btn = $('reward-pic');
+    var img = $('reward-img'), btn = $('reward-pic'), multi = $('reward-multi');
     img.src = rw.src;
     img.alt = rw.w;
-    if (S.calm !== 'on') { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
+    // A number shows that many of the picture, to count along.
+    img.hidden = rw.count > 1;
+    multi.hidden = rw.count <= 1;
+    multi.innerHTML = '';
+    multi.dataset.n = rw.count;
+    for (var i = 0; i < rw.count && rw.count > 1; i++) { var m = document.createElement('img'); m.src = rw.src; m.alt = ''; multi.appendChild(m); }
+    btn.classList.remove('pop', 'fade'); void btn.offsetWidth; btn.classList.add('fade');
     buildTiles($('reward-tiles'), rw.w);
     show('reward');
     var pp = praiseP;
-    setTimeout(function () { pp.then(function () { if (current === 'reward' && shownReward === rw) playWord($('reward-tiles'), rw.w); }); }, 350);
+    setTimeout(function () {
+      pp.then(function () { return rw.num && S.voice !== 'off' && hasTTS ? speak(NAMES[rw.num]) : null; })
+        .then(function () { if (current === 'reward' && shownReward === rw) playWord($('reward-tiles'), rw.w); });
+    }, 350);
   }
   $('reward-pic').addEventListener('click', function () { if (shownReward) playWord($('reward-tiles'), shownReward.w); });
-  $('btn-again').addEventListener('click', function () { if (session.paper) { show('home'); return; } startTurn(); });
+
   $('btn-next').addEventListener('click', function () {
     if (session.paper) { show('home'); return; }
-    session.idx++;
-    if (session.idx >= session.queue.length) { finishSession(); return; }
+    session.si++;
+    if (session.si >= session.sets.length) { finishSession(); return; }
     startTurn();
   });
 
@@ -1364,12 +1432,12 @@
   function finishSession() {
     var sc = session.turnScores;
     var avg = sc.length ? sc.reduce(function (a, b) { return a + b; }, 0) / sc.length : 0;
-    data.sessions.push({ at: Date.now(), level: session.level, turns: sc.length, avg: Math.round(avg * 100) / 100 });
+    data.sessions.push({ at: Date.now(), level: currentLevel(), turns: session.sets.length, avg: Math.round(avg * 100) / 100 });
     if (data.sessions.length > 60) data.sessions = data.sessions.slice(-60);
     save();
     var row = $('done-stars');
     row.innerHTML = '';
-    for (var i = 0; i < session.queue.length; i++) row.innerHTML += '<li class="on' + (session.own[i] ? ' super' : '') + '"><img src="' + UI + 'star.svg" alt=""></li>';
+    for (var i = 0; i < session.sets.length; i++) row.innerHTML += '<li class="on' + (session.own[i] ? ' super' : '') + '"><img src="' + UI + 'star.svg" alt=""></li>';
     chime('turn');
     show('done');
   }
@@ -1407,7 +1475,7 @@
         var paperTxt = pr.length ? ' · paper ' + Math.round(pr.reduce(function (a, x) { return a + x.r; }, 0) / pr.length * 10) / 10 + '★' : '';
         li.querySelector('.meta').textContent = r.tries + (r.tries === 1 ? ' try' : ' tries') + paperTxt;
       } else {
-        li.querySelector('.sc').innerHTML = '<small>' + (S.order === 'steps' && practiceKeys().indexOf(key) === -1 ? 'comes later' : 'not tried yet') + '</small>';
+        li.querySelector('.sc').innerHTML = '<small>' + (practiceKeys().indexOf(key) === -1 ? 'comes later' : 'not tried yet') + '</small>';
         li.querySelector('.st').innerHTML = starRow(0);
       }
       grid.appendChild(li);
@@ -1418,33 +1486,25 @@
     $('perf-good').textContent = good.length ? good.join('  ') : '–';
     $('perf-weak').textContent = weak.length ? weak.join('  ') : '–';
 
-    // Level
-    var lv = currentLevel(), L = LEVELS[lv - 1];
-    $('level-now').textContent = 'Level ' + lv + ' of ' + LEVELS.length;
-    $('level-note').textContent = L.note;
+    // Each character's own step
+    var order = introOrder(), started = stepCount();
+    $('level-now').textContent = started + ' of ' + order.length + ' characters started';
+    $('level-note').textContent = 'each has its own step, 1 to ' + LEVELS.length;
     var ladder = $('level-ladder');
     ladder.innerHTML = '';
-    LEVELS.forEach(function (x, i) {
-      var li = document.createElement('li');
-      li.className = (i + 1 === lv ? 'now' : i + 1 < lv ? 'past' : '');
-      li.className += ' st' + x.stage;
-      li.innerHTML = '<b>' + (i + 1) + '</b><span>' + ({ 2: 'dots', 3: 'copy', 4: 'hear' }[x.stage] || x.n + '×') + '</span>';
-      li.title = x.note;
+    order.forEach(function (k, i) {
+      var li = document.createElement('li'), ch = (data.ch || {})[k], lv = ch ? ch.lv : 1, L = LEVELS[lv - 1];
+      li.className = (i < started ? 'st' + L.stage : 'later');
+      li.title = i < started ? L.note : 'comes later';
+      li.innerHTML = '<b></b><span></span>' + (i < started ? '<div class="pm"><button data-k="' + k + '" data-d="-1" aria-label="Easier">−</button><button data-k="' + k + '" data-d="1" aria-label="Harder">+</button></div>' : '');
+      li.querySelector('b').textContent = k;
+      li.querySelector('span').textContent = i < started ? 'step ' + lv : 'later';
       ladder.appendChild(li);
     });
-    var h = data.levelHist.slice(-LEVEL_UP.turns);
-    var good5 = h.filter(function (s) { return starsFor(s) >= LEVEL_UP.stars; }).length;
-    var msg;
-    if (S.levelMode === 'fixed') msg = 'Level is fixed by you. Switch to Automatic to let it grow with him.';
-    else if (data.nextLevel > data.level) msg = 'Ready to move up: the next session starts at Level ' + data.nextLevel + '.';
-    else if (data.nextLevel < data.level) msg = 'Next session steps back to Level ' + data.nextLevel + ' to keep it fun.';
-    else if (lv === LEVELS.length) msg = 'Top level reached.';
-    else msg = 'Moves up after 5 turns averaging 8★ or more (out of 10). Recent turns: ' + (h.length ? h.map(function (s) { return starsFor(s) + '★'; }).join(' ') : 'none yet') + ' (' + good5 + ' strong).';
-    $('level-msg').textContent = msg;
-    $('fixed-level-field').hidden = S.levelMode !== 'fixed';
-    var fl = $('fixed-level');
-    if (!fl.options.length) LEVELS.forEach(function (x, i) { var o = document.createElement('option'); o.value = String(i + 1); o.textContent = 'Level ' + (i + 1) + ' — ' + x.note; fl.appendChild(o); });
-    fl.value = S.fixedLevel;
+    $('level-msg').textContent = S.levelMode === 'fixed'
+      ? 'Steps are fixed by you. Use − and + to change a character. Switch to Automatic to let the app do it.'
+      : 'Automatic: a character moves up after two sets in a row averaging 8★ or more (or one near-perfect set done on his own), and down after a set under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
+    $('fixed-level-field').hidden = true;
 
     // Sessions
     var tb = $('session-rows');
@@ -1455,7 +1515,7 @@
       var tr = document.createElement('tr');
       tr.innerHTML = '<td></td><td></td><td></td><td class="st"></td>';
       tr.children[0].textContent = fmtDate(s.at);
-      tr.children[1].textContent = 'Level ' + s.level;
+      tr.children[1].textContent = 'Step ' + s.level;
       tr.children[2].textContent = s.turns + ' turns';
       tr.children[3].innerHTML = starRow(starsFor(s.avg));
       tb.appendChild(tr);
@@ -1463,7 +1523,7 @@
     renderPressure(keys);
     renderPaper(keys);
     var seen = data.rewardPos || 0;
-    $('pictures-seen').textContent = seen + ' of ' + REWARDS.length + ' pictures shown in this round';
+    $('pictures-seen').textContent = seen + ' pictures shown so far · ' + REWARDS.length + ' in the library';
 
     // Settings controls
     var sel = $('set-select');
@@ -1477,14 +1537,9 @@
     }
     $('name-input').value = S.name || '';
     var info = $('steps-info');
-    info.hidden = S.order !== 'steps';
-    if (S.order === 'steps') {
-      var order = introOrder(), n = stepCount(), now = order.slice(0, n);
-      var ready = now.filter(readyKey).length;
-      info.textContent = 'Practising now: ' + now.join(' ') + '. ' + (n < order.length
-        ? 'Next: ' + order[n] + ', added once each of these averages 7★ or more (' + ready + ' of ' + now.length + ' there).'
-        : 'All of them are in practice.') + ' Order: ' + order.join(' ') + '.';
-    }
+    info.hidden = false;
+    var ord = introOrder(), nn = stepCount();
+    info.textContent = 'Practising now: ' + ord.slice(0, nn).join(' ') + '. ' + (nn < ord.length ? 'Next: ' + ord[nn] + ', added when fewer than three of these are still on the early tracing steps.' : 'All of them are in practice.');
   }
 
   function renderPressure(keys) {
@@ -1709,14 +1764,14 @@
       drawChart($('chart-time'), B, { type: 'col', h: 170, min: 0, max: mm, ticks: [0, mm / 2, mm],
         val: function (b) { return b.min; },
         tip: function (b, v) { return [v == null ? 'No practice' : fmtMin(b.t.ms), b.label + (b.t.sess ? ' · ' + b.t.sess + (b.t.sess === 1 ? ' session' : ' sessions') : '')]; } });
-      drawChart($('chart-level'), B, { type: 'line', h: 170, min: 1, max: LEVELS.length, ticks: [1, 8, 16, 24],
+      drawChart($('chart-level'), B, { type: 'line', h: 170, min: 1, max: LEVELS.length, ticks: [1, 4, 8, 12],
         val: function (b) { return b.lv; },
-        endLabel: function (v) { return 'Level ' + v; },
-        tip: function (b, v) { return [v == null ? 'Not started' : 'Level ' + v, b.label]; } });
+        endLabel: function (v) { return 'Step ' + v; },
+        tip: function (b, v) { return [v == null ? 'Not started' : 'Average step ' + v, b.label]; } });
       var firstLv = null;
       B.forEach(function (b) { if (firstLv == null && b.lv != null) firstLv = b.lv; });
       var lastLv = B[B.length - 1].lv;
-      $('cap-level-sub').textContent = firstLv != null && lastLv !== firstLv ? 'From Level ' + firstLv + ' to Level ' + lastLv + ' in this period' : 'Level ' + lastLv + ' all through this period';
+      $('cap-level-sub').textContent = firstLv != null && lastLv !== firstLv ? 'From step ' + firstLv + ' to step ' + lastLv + ' (of 12), averaged over his characters' : 'Step ' + lastLv + ' of 12 on average, all through this period';
     }
 
     // Each character in this period
@@ -1724,7 +1779,7 @@
       var a = cur.c[k], b = prev && prev.c[k];
       var pr = (data.paper[k] || []).filter(function (x) { return x.r > 0 && dayKey(x.at) >= P.days[0]; });
       var paper = pr.length ? fmt1(pr.reduce(function (s, x) { return s + x.r; }, 0) / pr.length) + ' ★' : '–';
-      if (!a || !a[0]) return '<tr class="none"><th scope="row">' + esc(k) + '</th><td colspan="7">' + (S.order === 'steps' && practiceKeys().indexOf(k) === -1 ? 'comes later (step by step)' : 'not written in this period') + '</td><td>' + paper + '</td></tr>';
+      if (!a || !a[0]) return '<tr class="none"><th scope="row">' + esc(k) + '</th><td colspan="7">' + (practiceKeys().indexOf(k) === -1 ? 'comes later (step by step)' : 'not written in this period') + '</td><td>' + paper + '</td></tr>';
       var st = a[1] / a[0], pst = b && b[0] ? b[1] / b[0] : null;
       var ch = pst == null ? '–' : Math.abs(st - pst) < 0.05 ? 'same' : (st > pst ? '▲ ' : '▼ ') + fmt1(Math.abs(st - pst));
       var chCls = pst == null || Math.abs(st - pst) < 0.05 ? '' : st > pst ? 'good' : 'bad';
@@ -1746,7 +1801,7 @@
       return '<tr><th scope="row">' + esc(fmtDay(dateOf(k))) + '</th><td class="n">' + d.sess + '</td><td class="n">' + d.turns + '</td><td class="n">' +
         (d.turns ? fmt1(d.st / d.turns) + ' ★' : '–') + '</td><td class="n">' + (d.ms ? fmtMin(d.ms) : '–') + '</td><td class="n">' + d.lv + '</td><td class="n">' + d.pics + '</td></tr>';
     });
-    $('stats-days').innerHTML = '<thead><tr><th scope="col">Day</th><th scope="col">Sessions</th><th scope="col">Turns</th><th scope="col">Average stars</th><th scope="col">Writing time</th><th scope="col">Level</th><th scope="col">Pictures</th></tr></thead><tbody>' +
+    $('stats-days').innerHTML = '<thead><tr><th scope="col">Day</th><th scope="col">Sessions</th><th scope="col">Turns</th><th scope="col">Average stars</th><th scope="col">Writing time</th><th scope="col">Step</th><th scope="col">Pictures</th></tr></thead><tbody>' +
       (dayRows.length ? dayRows.join('') : '<tr><td colspan="7" class="muted">No practice in this period.</td></tr>') + '</tbody>';
   }
   window.addEventListener('resize', function () { if (current === 'parent') renderStats(setKeys()); });
@@ -1794,9 +1849,9 @@
     save();
     unlockSpeech();
     paperSel = []; paperRating = 0;
-    session = { paper: true, level: currentLevel(), queue: [keys], idx: 0, doneTurn: false, turnScores: [], own: [] };
+    session = { paper: true, sets: null, si: 0, doneTurn: false, turnScores: [], own: [] };
     praiseP = praise(false);
-    showReward();
+    showReward(keys[0]);
   });
 
   // Practice sheet: each row has the model, two dotted copies to trace and three empty boxes.
@@ -1861,9 +1916,16 @@
     });
   });
   $('name-input').addEventListener('input', function (e) { S.name = e.target.value.slice(0, 24); save(); });
+  $('level-ladder').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var ch = chState(b.dataset.k);
+    ch.lv = clamp(ch.lv + (+b.dataset.d), 1, LEVELS.length); ch.hist = [];
+    save(); renderParent();
+  });
   $('btn-reset').addEventListener('click', function () {
     if (!window.confirm('Reset stars, level and session history? Settings stay.')) return;
-    data.stats = {}; data.sessions = []; data.cursor = {}; data.level = 1; data.nextLevel = 1; data.levelHist = []; data.paper = {}; data.days = {};
+    data.stats = {}; data.sessions = []; data.cursor = {}; data.level = 1; data.nextLevel = 1; data.levelHist = []; data.paper = {}; data.days = {}; data.ch = {}; data.introN = 0; data.decks = {};
     save(); renderParent();
   });
   $('btn-parent-done').addEventListener('click', function () { show('home'); });

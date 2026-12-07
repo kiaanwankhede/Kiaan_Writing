@@ -283,7 +283,7 @@ select, input[type="text"] {
 .level-head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
 .level-head b { font-size: 24px; font-weight: 900; }
 .level-head span { color: var(--muted); font-size: 16px; }
-.ladder { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+.ladder { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
 .ladder li.st2 { border-color: #C9D3FB; }
 .ladder li.st3, .ladder li.st4 { border-color: #B9DCD2; }
 .ladder li { border-radius: 12px; padding: 6px 0; text-align: center; background: var(--bg); border: 2px solid var(--line); display: grid; }
@@ -398,3 +398,15 @@ table.sessions td.muted { color: var(--muted); }
 .stats-days summary { cursor: pointer; font-size: 16px; font-weight: 800; color: var(--primary); padding: 8px 0; }
 .stats-table td.muted { color: var(--muted); }
 .steps-info { margin: 8px 0 0; }
+
+/* Revamp: a step per character, calm picture reveal, counting pictures for numbers */
+.ladder li.later { opacity: .45; }
+.ladder li.st1 { background: #fff; }
+.ladder .pm { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+.ladder .pm button { width: 30px; height: 30px; border-radius: 10px; border: 2px solid var(--line-strong); background: #fff; font: 900 18px var(--font); color: var(--text); padding: 0; line-height: 1; }
+.reward-pic.fade { animation: calmfade .9s ease both; }
+@keyframes calmfade { from { opacity: 0; } to { opacity: 1; } }
+.reward-multi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4%; width: 84%; height: 84%; align-items: center; justify-items: center; }
+.reward-multi[hidden] { display: none; }
+.reward-multi[data-n="2"], .reward-multi[data-n="4"] { grid-template-columns: repeat(2, 1fr); }
+.reward-multi img { width: 100%; height: 100%; object-fit: contain; }

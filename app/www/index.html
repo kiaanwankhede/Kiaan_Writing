@@ -80,14 +80,11 @@
       <main class="reward-main">
         <button class="reward-pic" id="reward-pic" aria-label="Tap to hear it again">
           <img id="reward-img" alt="">
+          <div class="reward-multi" id="reward-multi" hidden></div>
         </button>
         <div class="tiles" id="reward-tiles" aria-live="polite"></div>
       </main>
       <footer class="reward-foot">
-        <button class="soft-btn" id="btn-again">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 9.3l2-.7A5 5 0 1 0 12 7v3L7 6l5-4z"/></svg>
-          <span>Again</span>
-        </button>
         <button class="big-btn primary" id="btn-next">
           <span>Next</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h11.2l-4.6-4.6L12 5l7 7-7 7-1.4-1.4 4.6-4.6H4z"/></svg>
@@ -188,15 +185,15 @@
         </section>
 
         <section class="panel">
-          <h3>Level</h3>
+          <h3>Steps</h3>
           <div class="level-head"><b id="level-now">Level 1 of 7</b><span id="level-note"></span></div>
           <ol class="ladder" id="level-ladder"></ol>
           <p class="hint" id="level-msg"></p>
           <div class="field">
-            <span class="label">How the level changes</span>
+            <span class="label">How the steps change</span>
             <div class="seg" data-setting="levelMode">
               <button data-value="auto">Automatic (grows with him)</button>
-              <button data-value="fixed">I choose</button>
+              <button data-value="fixed">Only when I change them</button>
             </div>
           </div>
           <div class="field" id="fixed-level-field" hidden>
@@ -216,24 +213,26 @@
           <div class="field">
             <label for="set-select">Characters</label>
             <select id="set-select"></select>
-            <small>Start with numbers 1–9. Switch on letters when you are ready.</small>
+            <small>Numbers and letters are mixed, easiest shapes first.</small>
           </div>
           <div class="field">
-            <span class="label">Order</span>
-            <div class="seg" data-setting="order">
-              <button data-value="steps">Step by step</button>
-              <button data-value="sequence">In order</button>
-              <button data-value="shuffle">Mixed</button>
-              <button data-value="weak">More of the weak ones</button>
-            </div>
             <p class="hint steps-info" id="steps-info" hidden></p>
           </div>
           <div class="field">
-            <span class="label">Turns per session <small>one picture after each turn</small></span>
-            <div class="seg" data-setting="turns">
+            <span class="label">Writes before each picture <small>he writes the same character this many times, then gets one picture</small></span>
+            <div class="seg" data-setting="repeats">
               <button data-value="3">3</button>
               <button data-value="5">5</button>
               <button data-value="8">8</button>
+              <button data-value="10">10</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Pictures per session <small>how many characters he practises in one sitting</small></span>
+            <div class="seg" data-setting="turns">
+              <button data-value="2">2</button>
+              <button data-value="3">3</button>
+              <button data-value="5">5</button>
             </div>
           </div>
         </section>
