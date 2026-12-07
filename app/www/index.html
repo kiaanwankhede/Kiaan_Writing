@@ -50,7 +50,7 @@
           <span class="ring"></span>
         </button>
         <ol class="stars" id="stars-trace" aria-label="Turns"></ol>
-        <span class="bar-spacer"></span>
+        <span class="bar-spacer step-mark" id="step-mark" aria-label="Current step"></span>
       </header>
       <main class="trace-main">
         <div class="trace-label" id="trace-label" aria-live="polite"></div>
@@ -195,6 +195,13 @@
             <div class="seg" data-setting="levelMode">
               <button data-value="auto">Automatic (grows with him)</button>
               <button data-value="fixed">Only when I change them</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Step watermark <small>a small "Step 3 of 12" in the top corner of his writing screen, so you can see where he is</small></span>
+            <div class="seg" data-setting="stepMark">
+              <button data-value="on">Show</button>
+              <button data-value="off">Hide</button>
             </div>
           </div>
           <div class="field">

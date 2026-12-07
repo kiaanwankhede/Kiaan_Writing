@@ -57,7 +57,7 @@
 
   var DEFAULTS = {
     settings: {
-      name: '', set: 'both', order: 'steps', turns: '3', repeats: '5', pace: 'steady',
+      name: '', set: 'both', order: 'steps', turns: '3', repeats: '5', pace: 'steady', stepMark: 'on',
       levelMode: 'auto', fixedLevel: '1',
       demo: 'fade', voice: 'spell', chime: 'on', calm: prefersReduced ? 'on' : 'off', palm: 'on', sheet: 'weak', restart: 'number', statsRange: '30'
     },
@@ -761,6 +761,8 @@
       (L.guide === 'free' ? 'Write ' : /[0-9]/.test(set.key) ? 'Number ' : 'Letter ') + set.key;
     $('btn-hear').hidden = L.guide !== 'memory';
     T.labelText = $('trace-label').textContent;
+    // A quiet watermark for the grown-up: which step this character is on.
+    $('step-mark').textContent = S.stepMark === 'off' ? '' : 'Step ' + set.lv + ' of ' + LEVELS.length;
     renderStars($('stars-trace'), true);
     show('trace');
     beginChar(450);
