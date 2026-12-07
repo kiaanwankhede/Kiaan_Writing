@@ -557,7 +557,8 @@
     if (!REWARDS.length) return { w: 'Star', src: UI + 'star.svg' };
     var L = key && /[A-Z]/.test(key) ? key : null, pool = [];
     REWARDS.forEach(function (r, i) { if (!L || r.w.charAt(0).toUpperCase() === L) pool.push(i); });
-    if (L && !pool.length) REWARDS.forEach(function (r, i) { if (r.w.toUpperCase().indexOf(L) !== -1) pool.push(i); });
+    // A letter with few words of its own (X, Q, Z) also uses words that contain it: box, fox, six.
+    if (L && pool.length < 10) REWARDS.forEach(function (r, i) { if (pool.indexOf(i) === -1 && r.w.toUpperCase().indexOf(L) !== -1 && pool.length < 14) pool.push(i); });
     if (!pool.length) REWARDS.forEach(function (r, i) { pool.push(i); });
     if (!data.decks) data.decks = {};
     var dk = L || '#', deck = data.decks[dk];
