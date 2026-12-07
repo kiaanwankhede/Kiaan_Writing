@@ -57,7 +57,7 @@
 
   var DEFAULTS = {
     settings: {
-      name: '', set: 'both', order: 'steps', turns: '3', repeats: '5',
+      name: '', set: 'both', order: 'steps', turns: '3', repeats: '5', pace: 'steady',
       levelMode: 'auto', fixedLevel: '1',
       demo: 'fade', voice: 'spell', chime: 'on', calm: prefersReduced ? 'on' : 'off', palm: 'on', sheet: 'weak', restart: 'number', statsRange: '30'
     },
@@ -489,21 +489,33 @@
     return clamp(Math.round(ks.reduce(function (a, k) { return a + data.ch[k].lv; }, 0) / ks.length), 1, LEVELS.length);
   }
   // After a set: the app works out by itself whether this character moves up or down.
-  //  up   - two sets in a row averaging 8 stars or more, or one near-perfect set (9.5+)
-  //         done with no demo and no help; at most 2 steps up per character per day
-  //  down - a set under 4 stars, or a set that had to be made easier half-way
+  // Pace "steady" (default): no hurry. A character moves up one step only after 4 good
+  //   sets in a row (8 stars or more) spread over at least 3 different days, and at
+  //   most one step per day.
+  // Pace "faster": 2 good sets in a row, or one near-perfect set done on his own.
+  // Down: a set under 4 stars, or a set that had to be made easier half-way.
+  function paceRule() { return S.pace === 'fast' ? { sets: 2, days: 1, perDay: 2 } : { sets: 4, days: 3, perDay: 1 }; }
+  function goodRun(ch) {
+    var n = 0, days = {};
+    for (var i = ch.hist.length - 1; i >= 0; i--) {
+      var h = typeof ch.hist[i] === 'number' ? { s: ch.hist[i], d: '' } : ch.hist[i];
+      if (h.s < 8) break;
+      n++; days[h.d] = 1;
+    }
+    return { sets: n, days: Object.keys(days).length };
+  }
   function updateMastery(set) {
-    var ch = chState(set.key), st = avgStars(set.scores), today = dayKey(Date.now());
+    var ch = chState(set.key), st = avgStars(set.scores), today = dayKey(Date.now()), rule = paceRule();
     ch.sets++; ch.last = Date.now(); ch.moved = 0;
     if (S.levelMode === 'fixed') return;
     if (set.eased) { ch.moved = set.lv - ch.lv; ch.lv = set.lv; ch.hist = []; return; }
     if (st < 4) { if (ch.lv > 1) { ch.lv--; ch.moved = -1; } ch.hist = []; return; }
-    ch.hist.push(Math.round(st * 10) / 10);
-    if (ch.hist.length > 3) ch.hist = ch.hist.slice(-3);
-    var ups = ch.upDay === today ? ch.upN || 0 : 0;
-    var two = ch.hist.length >= 2 && ch.hist[ch.hist.length - 1] >= 8 && ch.hist[ch.hist.length - 2] >= 8;
-    var fast = st >= 9.5 && set.own;
-    if ((two || fast) && ch.lv < LEVELS.length && ups < 2) { ch.lv++; ch.moved = 1; ch.hist = []; ch.upDay = today; ch.upN = ups + 1; }
+    ch.hist.push({ s: Math.round(st * 10) / 10, d: today });
+    if (ch.hist.length > 8) ch.hist = ch.hist.slice(-8);
+    var ups = ch.upDay === today ? ch.upN || 0 : 0, run = goodRun(ch);
+    var ready = run.sets >= rule.sets && run.days >= rule.days;
+    var fast = S.pace === 'fast' && st >= 9.5 && set.own;
+    if ((ready || fast) && ch.lv < LEVELS.length && ups < rule.perDay) { ch.lv++; ch.moved = 1; ch.hist = []; ch.upDay = today; ch.upN = ups + 1; }
   }
   // Level changes wait for the next session, so the screen never changes
   // unexpectedly in the middle of practice.
@@ -621,8 +633,7 @@
     return out;
   }
   function readyKey(k) { var r = rating(k); return !!r && r.tries >= 3 && r.stars >= 7; }
-  // He starts with three characters. A new one joins (between sessions) whenever fewer
-  // than three of his characters are still on the early tracing steps.
+  // He starts with three characters; more join between sessions (see maybeUnlock).
   function stepCount() {
     var order = introOrder();
     if (!data.introN) data.introN = 3;
@@ -631,8 +642,12 @@
   function practiceKeys() { return introOrder().slice(0, stepCount()); }
   function maybeUnlock() {
     var order = introOrder(), n = stepCount();
-    var early = order.slice(0, n).filter(function (k) { return chState(k).lv < 4; }).length;
-    if (early < 3 && n < order.length) data.introN = n + 1;
+    // A new character joins when every current one has had at least 3 sets and fewer
+    // than 5 are still on the early tracing steps, so there is variety without overload.
+    var cur = order.slice(0, n);
+    var early = cur.filter(function (k) { return chState(k).lv < 4; }).length;
+    var practised = cur.every(function (k) { return chState(k).sets >= 3; });
+    if (practised && early < 5 && n < order.length) data.introN = n + 1;
   }
   // Which characters to practise this session: more of the ones on low steps, new ones,
   // and ones not seen for a few days; never the same one twice in a row.
@@ -1499,12 +1514,15 @@
       li.title = i < started ? L.note : 'comes later';
       li.innerHTML = '<b></b><span></span>' + (i < started ? '<div class="pm"><button data-k="' + k + '" data-d="-1" aria-label="Easier">−</button><button data-k="' + k + '" data-d="1" aria-label="Harder">+</button></div>' : '');
       li.querySelector('b').textContent = k;
-      li.querySelector('span').textContent = i < started ? 'step ' + lv : 'later';
+      li.querySelector('span').textContent = i < started ? 'step ' + lv + (ch && lv < LEVELS.length ? ' · ' + Math.min(goodRun(ch).sets, paceRule().sets) + '/' + paceRule().sets : '') : 'later';
       ladder.appendChild(li);
     });
     $('level-msg').textContent = S.levelMode === 'fixed'
       ? 'Steps are fixed by you. Use − and + to change a character. Switch to Automatic to let the app do it.'
-      : 'Automatic: a character moves up after two sets in a row averaging 8★ or more (or one near-perfect set done on his own), and down after a set under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
+      : (S.pace === 'fast'
+        ? 'Automatic, faster pace: a character moves up after 2 good sets in a row (8★ or more), or one near-perfect set done on his own.'
+        : 'Automatic, steady pace: a character moves up one step only after 4 good sets in a row (8★ or more) on at least 3 different days. The small "2/4" shows how many good sets he has so far.') +
+        ' It moves down after a set under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
     $('fixed-level-field').hidden = true;
 
     // Sessions
@@ -1540,7 +1558,7 @@
     var info = $('steps-info');
     info.hidden = false;
     var ord = introOrder(), nn = stepCount();
-    info.textContent = 'Practising now: ' + ord.slice(0, nn).join(' ') + '. ' + (nn < ord.length ? 'Next: ' + ord[nn] + ', added when fewer than three of these are still on the early tracing steps.' : 'All of them are in practice.');
+    info.textContent = 'Practising now: ' + ord.slice(0, nn).join(' ') + '. ' + (nn < ord.length ? 'Next: ' + ord[nn] + ', added once each of these has had 3 sets (up to 5 on the early tracing steps at a time).' : 'All of them are in practice.');
   }
 
   function renderPressure(keys) {
