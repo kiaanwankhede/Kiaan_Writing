@@ -3,28 +3,28 @@
 A calm, reward-based writing app for a young autistic learner who loves pictures.
 Built as an **Android app for a Lenovo tablet with a stylus**.
 
-**Trace a number → see one picture → see and hear its spelling.**
+**Write a number or letter five times → see one picture → see and hear its spelling.**
 
 | | |
 |---|---|
 | **Android app (APK)** | `docs/download/learn2write.apk` |
 | **Presentation** (research, design, mock screens, plan) | `docs/index.html`, published with GitHub Pages |
-| **The 24 levels** (web page and PowerPoint, one section per level) | `docs/levels.html` · `docs/download/Learn2Write-levels.pptx` |
+| **The 12 steps** (web page and PowerPoint, one section per step) | `docs/levels.html` · `docs/download/Learn2Write-levels.pptx` |
 | **App source** | `app/` (Capacitor project: `app/www` is the app, `app/android` the native shell) |
 
 ## What the app does
 
-- **Numbers 1–9 first.** Capital letters A–Z are built in, and you switch them on in the Grown-ups area when he's ready.
-- **Tracing in whole strokes.** The blue ink only moves forward along the correct path. If he lifts the pen mid-stroke (longer than a 0.3 s bounce) or goes right off the path, the number fades and starts again from the green dot, so he practises each stroke in one smooth movement. There are no "wrong" sounds. After 3 restarts on one number, "Show me" plays and only that stroke restarts, so he can always finish. Restarts lower his stars. Grown-ups can choose: start the number again (default), start that stroke again, or carry on where he stopped. A dot can demonstrate each stroke ("Show me"), and the voice says each number.
-- **New numbers step by step.** He starts with two numbers. The next one is added between sessions once each of the current ones averages 7★ or more, and new ones are mixed with ones he already knows. The order follows the strokes children master first: 1 (a straight line), then 9 3 6 (circles and curves), then 7 2 (slanted lines), then 5 4 (two strokes), and 8 last. "In order", "Mixed" and "More of the weak ones" are still in Grown-ups.
-- **"Show me" fades.** The demo plays straight away while a number is new to him and at Levels 1–3. After that it waits so he can start on his own (3 seconds at Levels 4–9, 5 seconds at 10–17), and from Level 18 it plays only if he taps "Show me", is stuck for 7 seconds or restarts 3 times. The start dot is a plain green dot, with no stroke numbers, because he is learning those very numerals.
-- **Formed the right way.** In free writing (Levels 18–24) the app also checks that he started in the right place, went the right way and didn't write a mirror image. If not, the path appears and they trace it together, with no failure sound. Either direction is fine for 8.
-- **Praise.** The moment a turn is done the voice praises him ("Well done!"), or says "All by yourself!" and lights a glowing super star when he used no demo and no help.
-- **One picture per success.** After each turn he sees exactly one picture, with its word in big letter tiles, read out and spelled ("Elephant! E, L, E, P, H, A, N, T"). The 300 everyday pictures come in a shuffled order, and none repeats until all 300 have been seen. There is no picture bank for him to pick from.
-- **Grows with him: 24 levels in 4 stages.** **Tracing on a road** (Levels 1–14): each level changes just one thing, whether room to wander (18% → 6.5% of the character's height), size, numbers per screen (1 → 4) or the guide (arrows → dots → faint path). **Dotted outline** (15–17): a thin dotted number like the printed sheet. **Copy the model** (18–21): free writing, ending with four in a row at school-paper size. **Hear it, write it** (22–24): no model; the voice says the number, ending with five in a row. Each new stage starts a little easier again. He moves up after 5 turns averaging 8★ (out of 10) and steps back after 3 turns under 4★, only between sessions. You can also fix the level yourself. Saved levels from older versions are moved to the matching new level.
-- **Free writing (Levels 18–24).** No path, in pencil-look ink that darkens with pen pressure. At 18–21 he copies a model shown on the left; at 22–24 there is no model, "Hear it again" repeats the number and "Show me" draws it. When he pauses, the app checks the shape with the $P point-cloud recognizer. If it isn't recognised, the path appears and they trace it together, so the turn still ends in success (counted as help in his stars).
-- **Stars per character, for you.** Each try is scored 1–10★ from how closely the pen followed the path (compared with the room at his level), minus a little each time it wandered right off or needed "Show me". The Grown-ups area shows each character's average over the last 5 tries, a trend arrow, "Doing well / Needs practice" lists, his level, and the recent session history.
-- **Stats, for you.** The top of the Grown-ups area shows the last 7, 30 or 90 days, or all time: days practised, writing time, numbers written, pictures earned, average stars and restarts per number, each compared with the period before. Charts show his average stars per day (with the 8★ level-up line), writing time per day and his level over time; tap a day to see its numbers. A table shows each number's tries, stars, change, how often he wrote it on his own (no demo or help), restarts, wrong-way attempts (backwards or mirror image), time per number and paper rating, and a day-by-day table lists every practice day. Older versions' session history is carried over.
+- **Numbers 1–9 and capital letters A–Z, mixed.** They come in easiest-shape order: straight lines first (1 L T I), then curves, then slanted lines. He starts with three characters, and a new one joins whenever fewer than three are still on the early tracing steps.
+- **Five writes, then one picture.** He writes the same character five times (3, 5, 8 or 10 in the Grown-ups area), with a dot filling for each write. Then he sees exactly one picture, with its word in letter tiles, read out and spelled. For a letter, the word starts with that letter (L gives "Lollipop"), and no picture repeats until all for that letter have been seen. For a number, he sees that many of the picture, to count along. There is no picture bank for him to pick from.
+- **A step for every character.** Each character moves through its own 12 steps: tracing on a thick road (1–6: smaller, less room, guide fading from arrows to dots to a faint path), a dotted outline (7–8), copying a model with no path (9–10) and writing it from memory when the voice says it (11–12). So "1" can be at copying while "8" is still on the road.
+- **The app decides the difficulty.** A character moves up a step after two sets in a row averaging 8★ or more, or after one near-perfect set done with no demo and no help (at most two steps up per character per day). It moves down after a set under 4★. In the Grown-ups area you can nudge any character with − and +, or stop the app changing steps.
+- **Keeping his interest.** If two writes in a set go badly (very low stars, the path was needed, or three restarts), the set gets easier at once and ends after one more write, so every set ends on a success. The same character never comes twice in a row, and characters not seen for a few days come back.
+- **Tracing in whole strokes.** The blue ink only moves forward along the correct path. If he lifts the pen mid-stroke (longer than a 0.3 s bounce) or goes right off the path, the character fades and starts again from the green dot. After 3 restarts, "Show me" plays and only that stroke restarts. There are no "wrong" sounds. Grown-ups can relax this rule.
+- **"Show me" fades.** The demo plays straight away while a character is new and while the arrows are showing. After that it waits 3–5 seconds so he can start on his own, and in free writing it plays only if he taps it, is stuck for 7 seconds or restarts 3 times.
+- **Formed the right way.** In free writing the app checks the shape with the $P point-cloud recognizer, and also that he started in the right place, went the right way and didn't write a mirror image. If not, the path appears and they trace it together.
+- **Praise.** When a set is done the voice praises him, or says "All by yourself!" and lights a glowing super star when he used no demo and no help.
+- **Stars per character, for you.** Each try is scored 1–10★ from how closely the pen followed the path (compared with the room at his level), minus a little each time it wandered right off or needed "Show me". The Grown-ups area shows each character's average over the last 5 tries, a trend arrow, "Doing well / Needs practice" lists, each character's step, and the recent session history.
+- **Stats, for you.** The top of the Grown-ups area shows the last 7, 30 or 90 days, or all time: days practised, writing time, numbers written, pictures earned, average stars and restarts per number, each compared with the period before. Charts show his average stars per day (with the 8★ line), writing time per day and his average step over time; tap a day to see its numbers. A table shows each number's tries, stars, change, how often he wrote it on his own (no demo or help), restarts, wrong-way attempts (backwards or mirror image), time per number and paper rating, and a day-by-day table lists every practice day. Older versions' session history is carried over.
 - **Palm guard, with any stylus.** Lenovo-type pens are recognised automatically, so a resting palm is ignored and a ring shows where the pen is hovering. With a simple stylus (one that works like a finger), the app ignores palm-sized touches, and the pen always takes over from a hand that is resting but not writing. The Grown-ups area has a **touch check** pad to see how the pen and his palm are told apart on your tablet.
 - **Pen pressure.** With an active pen (one that pairs with the tablet, such as the Lenovo Tab Pen), the app records how hard he presses. The Grown-ups area shows it as light, comfortable or pressing hard, overall and per character. A plain rubber-tip stylus can't sense pressure, and the app says so.
 - **Paper practice.** Print a sheet (or save it as a PDF) of his weakest numbers: a model, two dotted copies with start dots, and three empty boxes per row. When he writes on paper, tap **Done on paper** in the Grown-ups area, optionally rate how it looked, and he gets his one picture, just like on the tablet. Paper ratings show next to his tablet stars.
@@ -32,14 +32,14 @@ Built as an **Android app for a Lenovo tablet with a stylus**.
 
 ## Road to pencil and paper
 
-1. **Tracing with a stylus** (Levels 1–14): guides fade and characters shrink as he masters each level, and pen pressure is measured.
-2. **Dotted outline, copy the model, then hear it and write it** (Levels 15–24): no path at the end, at school-paper size, from memory, five in a row.
+1. **Tracing with a stylus** (steps 1–8): guides fade and characters shrink as he masters each one, and pen pressure is measured.
+2. **Copy the model, then hear it and write it** (steps 9–12): no path, ending at school-paper size, from memory.
 3. **Paper turns:** printable sheets of his weakest characters. When he writes one on paper, a grown-up taps "Done on paper" and he gets his one picture, the same as on the tablet.
-4. **Alongside:** a short, chunky or triangular pencil, and his OT checking grip and pressure.
+4. **Alongside:** real pencil practice, and his OT checking grip and pressure.
 
 ## Install on the Lenovo tablet
 
-1. Copy `docs/download/learn2write.apk` to the tablet, or download it from the GitHub Pages site. It installs over the earlier "Picture Pen" version and keeps his stars.
+1. Copy `docs/download/learn2write.apk` to the tablet, or download it from the GitHub Pages site. Version 0.8 is a fresh start: it installs over earlier versions but begins with new stars and steps.
 2. Open it and allow installs from that source. Android may warn that it's not from the Play Store; tap *Install anyway*.
 3. In Settings, search for **App pinning** and turn it on. Then pin Learn2Write so he stays inside the app.
 

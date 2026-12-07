@@ -642,7 +642,7 @@
       var w = keys.map(function (k) {
         var ch = chState(k);
         var x = 1 + (LEVELS.length - ch.lv) / 3 + (ch.sets ? 0 : 3) + Math.min(7, (now - (ch.last || 0)) / 864e5) / 2;
-        if (out.indexOf(k) !== -1) x *= 0.15;
+        if (out.indexOf(k) !== -1) x *= 0.02;
         if (keys.length > 1 && out[out.length - 1] === k) x = 0;
         return x;
       });
@@ -1454,7 +1454,8 @@
     return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   }
   function renderParent() {
-    var keys = setKeys();
+    var keys = practiceKeys(), laterN = introOrder().length - keys.length;
+    $('perf-later').textContent = laterN ? laterN + ' more characters come later, as he moves up.' : '';
     renderStats(keys);
     // Performance per character
     var grid = $('perf-grid');
@@ -1516,7 +1517,7 @@
       tr.innerHTML = '<td></td><td></td><td></td><td class="st"></td>';
       tr.children[0].textContent = fmtDate(s.at);
       tr.children[1].textContent = 'Step ' + s.level;
-      tr.children[2].textContent = s.turns + ' turns';
+      tr.children[2].textContent = s.turns + (s.turns === 1 ? ' set' : ' sets');
       tr.children[3].innerHTML = starRow(starsFor(s.avg));
       tb.appendChild(tr);
     });
@@ -1736,7 +1737,12 @@
       ['Days practised', cur.practised + '', periodTxt],
       ['Writing time', cur.ms ? fmtMin(cur.ms) : '0 min', cur.practised && cur.ms ? 'about ' + fmtMin(cur.ms / cur.practised) + ' on a day he practised' : 'time spent writing in turns'],
       [noun + ' written', cur.tries + '', cur.ownN ? Math.round(cur.own / cur.ownN * 100) + '% on his own, with no demo or help' : 'traced or written on the tablet'],
-      ['Pictures earned', cur.pics + '', cur.paper ? 'including ' + cur.paper + ' for writing on paper' : 'one after every turn'],
+      ['Characters started', keys.length + '<small> of ' + introOrder().length + '</small>', (function () {
+        var c = keys.filter(function (k) { return chState(k).lv >= 9; }).length, d = keys.filter(function (k) { var l = chState(k).lv; return l >= 7 && l < 9; }).length;
+        return c + ' writing without a path · ' + d + ' on dotted · ' + (keys.length - c - d) + ' tracing';
+      })()],
+      ['Sets finished', (function () { var n = 0; P.days.forEach(function (k) { if (data.days[k]) n += data.days[k].pics - (data.days[k].paper || 0); }); return n; })() + '', 'a set is ' + (parseInt(S.repeats, 10) || 5) + ' writes of one character, then a picture'],
+      ['Pictures earned', cur.pics + '', cur.paper ? 'including ' + cur.paper + ' for writing on paper' : 'one after every set'],
       ['Average stars', avgSt == null ? '–' : fmt1(avgSt) + '<small> / 10</small>', delta(avgSt, prevSt, true, P.span) || 'per turn'],
       ['Restarts per ' + noun.toLowerCase().replace(/s$/, ''), rpn == null ? '–' : fmt1(rpn), delta(rpn, prevRpn, false, P.span) || 'pen lifted or left the path']
     ];
@@ -1751,7 +1757,7 @@
     var per = BB.weekly ? 'per week' : 'per day';
     $('cap-stars').textContent = 'Average stars ' + per;
     $('cap-time').textContent = 'Writing time ' + per;
-    $('cap-stars-sub').textContent = 'Out of 10. The darker line at 8★ is where he moves up a level. Tap a column to see that ' + (BB.weekly ? 'week.' : 'day.');
+    $('cap-stars-sub').textContent = 'Out of 10. The darker line is 8★: two sets in a row at 8★ move a character up a step. Tap a column to see that ' + (BB.weekly ? 'week.' : 'day.');
     if (has) {
       var tipLine = function (b) {
         return b.t.turns ? b.label + ' · ' + b.t.turns + (b.t.turns === 1 ? ' turn' : ' turns') + ' · ' + fmtMin(b.t.ms) : b.label + ' · no practice';
@@ -1775,22 +1781,23 @@
     }
 
     // Each character in this period
+    var stepTxt = function (k) { var l = chState(k).lv; return l + ' · ' + ['', 'trace', 'dotted', 'copy', 'hear'][LEVELS[l - 1].stage]; };
     var rows = keys.map(function (k) {
       var a = cur.c[k], b = prev && prev.c[k];
       var pr = (data.paper[k] || []).filter(function (x) { return x.r > 0 && dayKey(x.at) >= P.days[0]; });
       var paper = pr.length ? fmt1(pr.reduce(function (s, x) { return s + x.r; }, 0) / pr.length) + ' ★' : '–';
-      if (!a || !a[0]) return '<tr class="none"><th scope="row">' + esc(k) + '</th><td colspan="7">' + (practiceKeys().indexOf(k) === -1 ? 'comes later (step by step)' : 'not written in this period') + '</td><td>' + paper + '</td></tr>';
+      if (!a || !a[0]) return '<tr class="none"><th scope="row">' + esc(k) + '</th><td class="n">' + stepTxt(k) + '</td><td colspan="7">' + 'not written in this period' + '</td><td>' + paper + '</td></tr>';
       var st = a[1] / a[0], pst = b && b[0] ? b[1] / b[0] : null;
       var ch = pst == null ? '–' : Math.abs(st - pst) < 0.05 ? 'same' : (st > pst ? '▲ ' : '▼ ') + fmt1(Math.abs(st - pst));
       var chCls = pst == null || Math.abs(st - pst) < 0.05 ? '' : st > pst ? 'good' : 'bad';
-      return '<tr><th scope="row">' + esc(k) + '</th><td class="n">' + a[0] + '</td>' +
+      return '<tr><th scope="row">' + esc(k) + '</th><td class="n">' + stepTxt(k) + '</td><td class="n">' + a[0] + '</td>' +
         '<td><span class="meter" role="img" aria-label="' + fmt1(st) + ' stars out of 10"><i><b style="width:' + (st * 10) + '%"></b></i><span class="n">' + fmt1(st) + '</span></span></td>' +
         '<td class="n ' + chCls + '">' + ch + '</td>' +
         '<td class="n">' + (a[8] ? Math.round(a[6] / a[8] * 100) + '%' : '–') + '</td>' +
         '<td class="n">' + fmt1(a[2] / a[0]) + '</td><td class="n">' + (a[7] || '–') + '</td>' +
         '<td class="n">' + Math.round(a[5] / a[0] / 1000) + ' s</td><td class="n">' + paper + '</td></tr>';
     });
-    $('stats-chars').innerHTML = '<thead><tr><th scope="col">' + (noun === 'Numbers' ? 'Number' : 'Character') + '</th><th scope="col">Tries</th><th scope="col">Stars</th><th scope="col">' +
+    $('stats-chars').innerHTML = '<thead><tr><th scope="col">' + (noun === 'Numbers' ? 'Number' : 'Character') + '</th><th scope="col">Step (of 12)</th><th scope="col">Tries</th><th scope="col">Stars</th><th scope="col">' +
       (P.span ? 'Change' : '') + '</th><th scope="col">On his own</th><th scope="col">Restarts</th><th scope="col">Wrong way</th><th scope="col">Time</th><th scope="col">Paper</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
     $('stats-chars-cap').textContent = (P.span ? 'Change compares the stars with the ' + P.span + ' days before. ' : '') +
       'On his own: written with no "Show me" demo and no help. Restarts: per try. Wrong way: in free writing, started in the wrong place, drawn backwards or as a mirror image; the app then showed him the right way. Mirror-image numbers are common in young children and usually fade by about age 7.';
@@ -1801,7 +1808,7 @@
       return '<tr><th scope="row">' + esc(fmtDay(dateOf(k))) + '</th><td class="n">' + d.sess + '</td><td class="n">' + d.turns + '</td><td class="n">' +
         (d.turns ? fmt1(d.st / d.turns) + ' ★' : '–') + '</td><td class="n">' + (d.ms ? fmtMin(d.ms) : '–') + '</td><td class="n">' + d.lv + '</td><td class="n">' + d.pics + '</td></tr>';
     });
-    $('stats-days').innerHTML = '<thead><tr><th scope="col">Day</th><th scope="col">Sessions</th><th scope="col">Turns</th><th scope="col">Average stars</th><th scope="col">Writing time</th><th scope="col">Step</th><th scope="col">Pictures</th></tr></thead><tbody>' +
+    $('stats-days').innerHTML = '<thead><tr><th scope="col">Day</th><th scope="col">Sessions</th><th scope="col">Screens</th><th scope="col">Average stars</th><th scope="col">Writing time</th><th scope="col">Step</th><th scope="col">Pictures</th></tr></thead><tbody>' +
       (dayRows.length ? dayRows.join('') : '<tr><td colspan="7" class="muted">No practice in this period.</td></tr>') + '</tbody>';
   }
   window.addEventListener('resize', function () { if (current === 'parent') renderStats(setKeys()); });
@@ -1951,6 +1958,11 @@
 
   // Small hook used by automated checks: current state and on-screen stroke points.
   window.PicturePen = {
+    // Test hook: start a session with these characters at these steps.
+    startSets: function (list, R) {
+      session = { sets: list.map(function (x) { return { key: x[0], lv: x[1], R: R || parseInt(S.repeats, 10) || 5, done: 0, scores: [], own: true, poor: 0, eased: false }; }), si: 0, doneTurn: false, turnScores: [], own: [] };
+      startTurn();
+    },
     lastEval: function () { return lastEval; },
     toScreen: function (pts) {
       var r = canvas.getBoundingClientRect(), c = geo.cells[T.ci];
