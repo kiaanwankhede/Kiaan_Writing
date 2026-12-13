@@ -28,18 +28,18 @@
   // Every character has its own step on this ladder (see chState). n = how many fit on
   // one screen; a set of writes (5 by default) is spread over as many screens as needed.
   var LEVELS = [
-    { n: 1, size: 0.96, tol: 18, guide: 'strong', stage: 1, note: 'Trace · very big · lots of room · arrows' },
-    { n: 1, size: 0.86, tol: 15, guide: 'strong', stage: 1, note: 'Trace · big · plenty of room · arrows' },
-    { n: 1, size: 0.86, tol: 12, guide: 'medium', stage: 1, note: 'Trace · big · good room · dots only' },
-    { n: 2, size: 0.74, tol: 12, guide: 'medium', stage: 1, note: 'Trace · medium · good room · dots only' },
-    { n: 2, size: 0.74, tol: 10, guide: 'light',  stage: 1, note: 'Trace · medium · some room · faint path' },
-    { n: 3, size: 0.62, tol: 8,  guide: 'light',  stage: 1, note: 'Trace · smaller · less room · faint path' },
-    { n: 2, size: 0.74, tol: 10, guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · medium' },
-    { n: 3, size: 0.62, tol: 8,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · smaller' },
-    { n: 1, size: 0.80, tol: 12, guide: 'free',   stage: 3, model: true, startDot: true, note: 'Copy the model · big' },
-    { n: 3, mm: 22,     tol: 10, guide: 'free',   stage: 3, model: true, startDot: true, note: 'Copy the model · school-paper size' },
-    { n: 1, size: 0.80, tol: 12, guide: 'memory', stage: 4, note: 'Hear it, write it · big' },
-    { n: 3, mm: 22,     tol: 10, guide: 'memory', stage: 4, note: 'Hear it, write it · school-paper size' }
+    { n: 1, size: 0.96, tol: 15, guide: 'strong', stage: 1, note: 'Trace · lots of room · arrows · sheet of 6' },
+    { n: 1, size: 0.86, tol: 13, guide: 'strong', stage: 1, note: 'Trace · plenty of room · arrows · sheet of 6' },
+    { n: 1, size: 0.86, tol: 13, guide: 'medium', stage: 1, note: 'Trace · plenty of room · dots only · sheet of 6' },
+    { n: 2, size: 0.74, tol: 10, guide: 'medium', stage: 1, note: 'Trace · good room · dots only · sheet of 6' },
+    { n: 2, size: 0.74, tol: 10, guide: 'light',  stage: 1, note: 'Trace · good room · faint path · sheet of 9' },
+    { n: 3, size: 0.62, tol: 8,  guide: 'light',  stage: 1, note: 'Trace · less room · faint path · sheet of 9' },
+    { n: 2, size: 0.74, tol: 9,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · some room · sheet of 9' },
+    { n: 3, size: 0.62, tol: 7,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · less room · sheet of 9' },
+    { n: 1, size: 0.80, tol: 12, guide: 'free',   stage: 3, model: true, startDot: true, note: 'Copy the models · with a start dot · sheet of 12' },
+    { n: 3, mm: 22,     tol: 10, guide: 'free',   stage: 3, model: true, note: 'Copy the models · no start dot · sheet of 12' },
+    { n: 1, size: 0.80, tol: 12, guide: 'memory', stage: 4, startDot: true, note: 'Hear it, write it · with a start dot · sheet of 12' },
+    { n: 3, mm: 22,     tol: 10, guide: 'memory', stage: 4, note: 'Hear it, write it · no help · sheet of 12' }
   ];
   // Saved levels from older versions, mapped onto today's 24 levels:
   // v1 had 9 levels; v2 had 22 (its 21-22 are now 22-23).
@@ -57,7 +57,7 @@
 
   var DEFAULTS = {
     settings: {
-      name: '', set: 'both', order: 'steps', turns: '3', repeats: '5', pace: 'steady', stepMark: 'on',
+      name: '', set: 'both', order: 'steps', turns: '3', sheetSize: 'auto', pace: 'steady', stepMark: 'on',
       levelMode: 'auto', fixedLevel: '1',
       demo: 'fade', voice: 'spell', chime: 'on', calm: prefersReduced ? 'on' : 'off', palm: 'on', sheet: 'weak', restart: 'number', statsRange: '30'
     },
@@ -702,13 +702,19 @@
     }
     return q;
   }
-  // A session is a few sets. A set is R writes of ONE character, then one picture.
+  // A sheet: like a notebook page, a row of models on top and rows of three boxes below.
+  // It starts at 6 writes (2 rows) and grows to 9 and then 12 (4 rows) as his step rises.
+  function sheetSize(lv) {
+    if (S.sheetSize && S.sheetSize !== 'auto') return parseInt(S.sheetSize, 10) || 6;
+    return lv <= 4 ? 6 : lv <= 8 ? 9 : 12;
+  }
+  // A session is a few sheets. A sheet is all writes of ONE character, then one picture.
   function startSession() {
     unlockSpeech();
     maybeUnlock();
-    var nSets = parseInt(S.turns, 10) || 3, R = parseInt(S.repeats, 10) || 5;
+    var nSets = parseInt(S.turns, 10) || 3;
     session = {
-      sets: chooseKeys(nSets).map(function (k) { return { key: k, lv: chState(k).lv, R: R, done: 0, scores: [], own: true, poor: 0, eased: false }; }),
+      sets: chooseKeys(nSets).map(function (k) { var lv = chState(k).lv; return { key: k, lv: lv, R: sheetSize(lv), done: 0, scores: [], own: true, poor: 0, eased: false }; }),
       si: 0, doneTurn: false, turnScores: [], own: []
     };
     dayRec().sess++;
@@ -749,12 +755,12 @@
   function startTurn() {
     var set = session.sets[session.si];
     var L = LEVELS[set.lv - 1], keys = [];
-    for (var q = 0; q < Math.min(L.n, set.R - set.done); q++) keys.push(set.key);
+    for (var q = 0; q < set.R - set.done; q++) keys.push(set.key);
     session.doneTurn = false;
     T = {
       L: L, lv: set.lv, chars: keys.map(function (k) { return newChar(k, L); }), ci: 0,
       tracking: false, downId: null, downType: '', done: false, glowAt: 0,
-      lastProgressAt: performance.now(), demo: null, finger: null, hover: null, nudgeAt: 0, t0: performance.now()
+      lastProgressAt: performance.now(), demo: null, finger: null, hover: null, nudgeAt: 0, t0: performance.now(), sheet: true
     };
     T.chars[0].m.t0 = performance.now();
     $('trace-label').textContent = L.guide === 'memory' ? 'Listen and write' :
@@ -813,7 +819,9 @@
     canvas.height = Math.round(h * dpr);
     geo.w = w; geo.h = h; geo.dpr = dpr;
     if (!T) return;
+    if (T.sheet) { layoutSheet(w, h); return; }
     var n = T.chars.length, pad = Math.min(w, h) * 0.05, gap = h * 0.06;
+    geo.sheet = null; geo.modelCells = [];
     var mS = T.L.model ? Math.min((h - 2 * pad) * 0.5, w * 0.2) : 0;
     var left = pad + (mS ? mS + gap : 0), availW = w - left - pad;
     var sMax = T.L.mm ? T.L.mm * MMPX / 0.8 : T.L.size * (h - 2 * pad);
@@ -823,6 +831,21 @@
     geo.model = mS ? { x: pad, y: (h - mS) / 2, s: mS } : null;
     geo.cells = [];
     for (var i = 0; i < n; i++) geo.cells.push({ x: x0 + i * (s + gap), y: y0, s: s });
+  }
+  // Notebook sheet: an optional row of three models on top, then rows of three boxes.
+  function layoutSheet(w, h) {
+    var n = T.chars.length, cols = 3, rows = Math.ceil(n / cols), model = T.L.guide !== 'memory';
+    var allRows = rows + (model ? 1 : 0), padX = w * 0.04, padY = h * 0.035;
+    var colW = (w - 2 * padX) / cols, rowH = (h - 2 * padY) / allRows;
+    var s = Math.min(colW * 0.62, rowH * 0.8);
+    geo.sheet = { x0: padX, x1: w - padX, y0: padY, colW: colW, rowH: rowH, rows: allRows, cols: cols, s: s };
+    geo.modelCells = [];
+    geo.cells = [];
+    for (var r = 0; r < allRows; r++) for (var c = 0; c < cols; c++) {
+      var cell = { x: padX + c * colW + (colW - s) / 2, y: padY + r * rowH + (rowH - s) / 2, s: s };
+      if (model && r === 0) geo.modelCells.push(cell); else if (geo.cells.length < n) geo.cells.push(cell);
+    }
+    geo.model = model ? geo.modelCells[0] : null;
   }
   window.addEventListener('resize', function () { if (current === 'trace') layout(); });
 
@@ -911,6 +934,7 @@
     if (cur().free && !cur().assist) { freeDown(e, p); if (T.tracking) noteWritingSize(e); notePressure(e); return; }
     if (!tryPickUp(p)) T.nudgeAt = performance.now(); // gently point at where to start; no error sound
     else noteWritingSize(e);
+    rawPoint(cur(), p, e);
     notePressure(e);
   });
   canvas.addEventListener('pointermove', function (e) {
@@ -927,6 +951,7 @@
       T.finger = p;
       if (cur().free && !cur().assist) { if (T.tracking) freeMove(evs[i], p); }
       else if (T.tracking) advance(p); else tryPickUp(p);
+      if (T.ci < T.chars.length) rawPoint(T.chars[T.ci], p, evs[i]);
       notePressure(evs[i]);
     }
   });
@@ -934,6 +959,7 @@
     if (e.pointerType === 'pen') { penDown = false; lastPenAt = performance.now(); }
     if (!T || e.pointerId !== T.downId) return;
     var c = cur(), wasFree = T.tracking && c.free && !c.assist && !T.done;
+    T.chars.forEach(function (ch) { ch.rawOpen = false; });
     var midStroke = T.tracking && !wasFree && !T.done && c.prog > 3 && c.prog < c.strokes[c.si].len - 3;
     T.tracking = false; T.downId = null; T.finger = null;
     if (wasFree) freeUp();
@@ -987,7 +1013,8 @@
     if (scope === 'number') for (var i = 0; i < c.si; i++) segs.push([i, c.strokes[i].len]);
     if (c.prog > 0) segs.push([c.si, c.prog]);
     T.fade = { ci: T.chars.indexOf(c), segs: segs, t0: performance.now() };
-    if (scope === 'number') c.si = 0;
+    if (scope === 'number') { c.si = 0; c.raw = []; } else if (c.raw && c.raw.length) c.raw.pop();
+    c.rawOpen = false;
     c.prog = 0;
     T.tracking = false;
     T.nudgeAt = performance.now();
@@ -997,6 +1024,15 @@
     if (c.restarts === 3) setTimeout(function () { if (T && cur() === c && !T.tracking) playDemo(true); }, 600);
   }
 
+  // What his pen really did while tracing (the blue ink snaps to the path). Shown in
+  // pencil grey once the box is finished, so grown-ups can see how he actually writes.
+  function rawPoint(c, p, e) {
+    if (!c || c.done || (c.free && !c.assist) || !T.tracking) return;
+    c.raw = c.raw || [];
+    if (!c.rawOpen) { c.raw.push([]); c.rawOpen = true; }
+    var s = c.raw[c.raw.length - 1], last = s[s.length - 1];
+    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= 0.6) s.push([p[0], p[1], pressOf(e)]);
+  }
   function advance(p) {
     var c = cur(), st = c.strokes[c.si];
     var tol = tolUnits();
@@ -1054,7 +1090,8 @@
     var cand = pCloud(strokes), dT = pMatch(cand, tpl(c.key)), best = Infinity;
     setKeys().forEach(function (k) { if (k !== c.key) best = Math.min(best, pMatch(cand, tpl(k))); });
     var b = bbox(strokes), hgt = b.maxy - b.miny, big = Math.max(hgt, b.maxx - b.minx);
-    var ok = dT <= 1.6 && dT <= best * 1.2 && big >= 22;
+    // A little stricter than before (was 1.6), now that he has some control.
+    var ok = dT <= 1.45 && dT <= best * 1.15 && big >= 22;
     var form = ok ? formationCheck(c, strokes, cand, dT) : null;
     lastEval = { key: c.key, dT: dT, best: best, ok: ok, form: form };
     if (form && form.issue) c.m.wrongWay = (c.m.wrongWay || 0) + 1;
@@ -1087,6 +1124,17 @@
       set.scores.push(score); set.done++;
       if (c.m.shown || c.m.helps || c.assist) set.own = false;
       if (starsFor(score) <= 3 || c.assist || (c.restarts || 0) >= 3) set.poor++;
+      // Keeping it fun: two hard writes on one sheet (very low stars, needed the path, or
+      // three restarts) and it gets easier straight away; the sheet ends after one more box.
+      if (!set.eased && set.poor >= 2 && set.done < set.R) {
+        set.eased = true;
+        set.R = set.done + 1;
+        if (set.lv > 1 && S.levelMode !== 'fixed') {
+          set.lv--; T.L = LEVELS[set.lv - 1]; T.lv = set.lv;
+          if (T.ci + 1 < T.chars.length) T.chars[T.ci + 1] = newChar(set.key, T.L);
+          $('step-mark').textContent = S.stepMark === 'off' ? '' : 'Step ' + set.lv + ' of ' + LEVELS.length;
+        }
+      }
       renderStars($('stars-trace'), true);
     }
     var dc = dayRec(), a = dc.c[c.key] || (dc.c[c.key] = [0, 0, 0, 0, 0, 0, 0, 0]);
@@ -1096,7 +1144,7 @@
     a[6] += !c.m.shown && !c.m.helps && !c.assist ? 1 : 0;   // on his own: no demo, no help
     a[7] += c.m.wrongWay || 0;                                 // started wrong, backwards or mirrored
     T.tracking = false;
-    if (T.ci < T.chars.length - 1) {
+    if (T.ci < T.chars.length - 1 && !(set && set.done >= set.R)) {
       chime('char');
       T.ci++;
       T.demo = null;
@@ -1142,20 +1190,13 @@
   }
   function turnDone() {
     var set = session.sets[session.si];
-    var sum = 0;
-    T.chars.forEach(function (c) { sum += c.score; });
-    var turnScore = sum / T.chars.length;
+    var sum = 0, done = T.chars.filter(function (c) { return c.done; });
+    done.forEach(function (c) { sum += c.score; });
+    var turnScore = sum / Math.max(1, done.length);
     session.turnScores.push(turnScore);
     var dd = dayRec();
     dd.turns++; dd.st += starsFor(turnScore);
     dd.ms += Math.min(900000, Math.round(performance.now() - T.t0));
-    // Keeping it fun: two hard writes in one set (very low stars, needed the path, or
-    // three restarts) and the set gets easier straight away and ends after one more write.
-    if (!set.eased && set.poor >= 2 && set.done < set.R) {
-      set.eased = true;
-      if (set.lv > 1 && S.levelMode !== 'fixed') set.lv--;
-      set.R = set.done + 1;
-    }
     if (set.done < set.R) {
       save();
       setTimeout(function () { if (current === 'trace' && session.sets && session.sets[session.si] === set) startTurn(); }, 900);
@@ -1185,9 +1226,9 @@
   }
 
   // Pencil-look ink: graphite grey, darker and a little thicker with more pen pressure.
-  function drawInk(ch, alpha, blue) {
+  function drawInk(ch, alpha, blue, strokes) {
     var varied = data.pen.varied;
-    ch.ink.forEach(function (s) {
+    (strokes || ch.ink).forEach(function (s) {
       for (var i = 1; i < s.length; i++) {
         var pr = s[i][2];
         ctx.globalAlpha = alpha * (blue ? 1 : varied ? 0.45 + 0.55 * pr : 0.85);
@@ -1268,6 +1309,40 @@
     ctx.setTransform(k, 0, 0, k, 0, 0);
   }
 
+  // The notebook page: ruled rows with a dashed middle line, three columns, models on top.
+  function drawSheetGrid(now) {
+    var g = geo.sheet, k = geo.dpr;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    for (var r = 0; r < g.rows; r++) {
+      var top = g.y0 + r * g.rowH, cy = top + (g.rowH - g.s) / 2, u = g.s / 100;
+      ctx.lineWidth = 1; ctx.strokeStyle = C.base;
+      [10, 90].forEach(function (y) { ctx.beginPath(); ctx.moveTo(g.x0, cy + y * u); ctx.lineTo(g.x1, cy + y * u); ctx.stroke(); });
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = '#E4DCCB';
+      ctx.beginPath(); ctx.moveTo(g.x0, cy + 50 * u); ctx.lineTo(g.x1, cy + 50 * u); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = '#EFE9DE'; ctx.lineWidth = 1;
+    for (var c = 1; c < g.cols; c++) { var x = g.x0 + c * g.colW; ctx.beginPath(); ctx.moveTo(x, g.y0); ctx.lineTo(x, g.y0 + g.rows * g.rowH); ctx.stroke(); }
+    if (geo.modelCells.length) {
+      ctx.fillStyle = '#FAF6EE'; ctx.fillRect(g.x0, g.y0, g.x1 - g.x0, g.rowH);
+      var ch = T.done ? T.chars[T.chars.length - 1] : cur();
+      geo.modelCells.forEach(function (m, i) {
+        ctx.setTransform(k * m.s / 100, 0, 0, k * m.s / 100, k * m.x, k * m.y);
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1F2A44'; ctx.lineWidth = 7;
+        ch.strokes.forEach(function (st) { polyline(st, 0, st.len); ctx.stroke(); });
+        if (i === 0) { var p0 = ch.strokes[0].pts[0]; ctx.fillStyle = C.start; ctx.beginPath(); ctx.arc(p0[0], p0[1], 5.5, 0, Math.PI * 2); ctx.fill(); }
+        if (i === 0 && T.demo && T.demo.model) {
+          var tot = ch.strokes.reduce(function (a, s) { return a + s.len; }, 0);
+          var f = Math.min(1, (now - T.demo.t0) / T.demo.dur), left = f * tot, gp = null;
+          ctx.strokeStyle = C.ghost; ctx.lineWidth = 9; ctx.globalAlpha = 0.5;
+          for (var j = 0; j < ch.strokes.length && left > 0; j++) { var st = ch.strokes[j], upto = Math.min(st.len, left); polyline(st, 0, upto); ctx.stroke(); gp = pointAt(st, upto); left -= st.len; }
+          ctx.globalAlpha = 1;
+          if (gp) { ctx.fillStyle = C.ghost; ctx.beginPath(); ctx.arc(gp[0], gp[1], 6, 0, Math.PI * 2); ctx.fill(); }
+          if (f >= 1 && now - T.demo.t0 > T.demo.dur + 400) T.demo = null;
+        }
+      });
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+    }
+  }
   function draw(now) {
     var k = geo.dpr;
     ctx.setTransform(k, 0, 0, k, 0, 0);
@@ -1276,8 +1351,10 @@
     if (!T || !geo.cells.length) return;
     var calm = S.calm === 'on', guide = T.L.guide;
 
+    if (geo.sheet) drawSheetGrid(now);
     // Writing lines across the whole page, like the paper he will move on to.
     var c0 = geo.cells[0], u = c0.s / 100;
+    if (!geo.sheet) {
     var lx0 = geo.model ? geo.model.x + geo.model.s + (c0.x - geo.model.x - geo.model.s) * 0.4 : geo.w * 0.03;
     ctx.lineWidth = Math.max(1, 0.8 * u);
     ctx.strokeStyle = C.base;
@@ -1287,6 +1364,7 @@
     ctx.beginPath(); ctx.moveTo(lx0, c0.y + 50 * u); ctx.lineTo(geo.w * 0.97, c0.y + 50 * u); ctx.stroke();
     ctx.setLineDash([]);
     if (geo.model) drawModel(now);
+    }
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
@@ -1294,6 +1372,13 @@
       var ch = T.chars[ci], cell = geo.cells[ci];
       var isCur = ci === T.ci && !T.done;
       ctx.setTransform(k * cell.s / 100, 0, 0, k * cell.s / 100, k * cell.x, k * cell.y);
+      if (geo.sheet && !isCur && !ch.done) continue;
+      // A finished box shows his real pencil line, not the neat path.
+      if (geo.sheet && ch.done) {
+        var real = ch.raw && ch.raw.length && (!ch.free || ch.assist) ? ch.raw : ch.ink;
+        drawInk(ch, 1, false, real);
+        continue;
+      }
       if (ch.free && !ch.assist) { drawFree(ch, isCur, now); continue; }
       var g = ch.assist ? 'strong' : guide;
       if (ch.assist) drawInk(ch, 0.25, false); // what he wrote, faintly, under the path
@@ -1762,7 +1847,7 @@
         var c = keys.filter(function (k) { return chState(k).lv >= 9; }).length, d = keys.filter(function (k) { var l = chState(k).lv; return l >= 7 && l < 9; }).length;
         return c + ' writing without a path · ' + d + ' on dotted · ' + (keys.length - c - d) + ' tracing';
       })()],
-      ['Sets finished', (function () { var n = 0; P.days.forEach(function (k) { if (data.days[k]) n += data.days[k].pics - (data.days[k].paper || 0); }); return n; })() + '', 'a set is ' + (parseInt(S.repeats, 10) || 5) + ' writes of one character, then a picture'],
+      ['Sets finished', (function () { var n = 0; P.days.forEach(function (k) { if (data.days[k]) n += data.days[k].pics - (data.days[k].paper || 0); }); return n; })() + '', 'a set is one sheet of one character, then a picture'],
       ['Pictures earned', cur.pics + '', cur.paper ? 'including ' + cur.paper + ' for writing on paper' : 'one after every set'],
       ['Average stars', avgSt == null ? '–' : fmt1(avgSt) + '<small> / 10</small>', delta(avgSt, prevSt, true, P.span) || 'per turn'],
       ['Restarts per ' + noun.toLowerCase().replace(/s$/, ''), rpn == null ? '–' : fmt1(rpn), delta(rpn, prevRpn, false, P.span) || 'pen lifted or left the path']
@@ -1981,7 +2066,7 @@
   window.PicturePen = {
     // Test hook: start a session with these characters at these steps.
     startSets: function (list, R) {
-      session = { sets: list.map(function (x) { return { key: x[0], lv: x[1], R: R || parseInt(S.repeats, 10) || 5, done: 0, scores: [], own: true, poor: 0, eased: false }; }), si: 0, doneTurn: false, turnScores: [], own: [] };
+      session = { sets: list.map(function (x) { return { key: x[0], lv: x[1], R: R || sheetSize(x[1]), done: 0, scores: [], own: true, poor: 0, eased: false }; }), si: 0, doneTurn: false, turnScores: [], own: [] };
       startTurn();
     },
     lastEval: function () { return lastEval; },
