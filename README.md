@@ -20,8 +20,8 @@ Built as an **Android app for a Lenovo tablet with a stylus**.
 - **The app decides the difficulty.** There is no hurry: a character moves up one step after 4 good sheets in a row (8★ or more), at most one step a day. A faster pace (2 good sheets) is a Grown-ups setting. It moves down after a set under 4★. In the Grown-ups area you can nudge any character with − and +, or stop the app changing steps.
 - **Keeping his interest.** If two writes in a set go badly (very low stars, the path was needed, or three restarts), the set gets easier at once and ends after one more write, so every set ends on a success. The same character never comes twice in a row, and characters not seen for a few days come back.
 - **Landscape only.** The app stays in landscape (either way up).
-- **A little stricter as he gains control.** Room to wander runs from 15% down to 7% of the character's height, and the free-writing shape check is slightly tighter.
-- **Tracing in whole strokes.** The blue ink only moves forward along the correct path. If he lifts the pen mid-stroke (longer than a 0.3 s bounce) or goes right off the path, the character fades and starts again from the green dot. After 3 restarts, "Show me" plays and only that stroke restarts. There are no "wrong" sounds. Grown-ups can relax this rule.
+- **The road is the rule.** The grey road he sees is exactly the zone that counts, 12 hundredths of the character's height either side at step 1, narrowing to 7 at step 8. If the pen leaves the road, the character starts again from the green dot. Grown-ups can switch this to Gentle (only when he goes far off).
+- **Tracing in whole strokes.** The blue ink only moves forward along the correct path. If he lifts the pen mid-stroke (longer than a 0.3 s bounce) or leaves the road, the character fades and starts again from the green dot. After 3 restarts, "Show me" plays and only that stroke restarts. There are no "wrong" sounds. Grown-ups can relax this rule.
 - **"Show me" fades.** The demo plays straight away while a character is new and while the arrows are showing. After that it waits 3–5 seconds so he can start on his own, and in free writing it plays only if he taps it, is stuck for 7 seconds or restarts 3 times.
 - **Formed the right way.** In free writing the app checks the shape with the $P point-cloud recognizer, and also that he started in the right place, went the right way and didn't write a mirror image. If not, the path appears and they trace it together.
 - **Praise.** When a set is done the voice praises him, or says "All by yourself!" and lights a glowing super star when he used no demo and no help.
@@ -30,6 +30,7 @@ Built as an **Android app for a Lenovo tablet with a stylus**.
 - **Palm guard, with any stylus.** Lenovo-type pens are recognised automatically, so a resting palm is ignored and a ring shows where the pen is hovering. With a simple stylus (one that works like a finger), the app ignores palm-sized touches, and the pen always takes over from a hand that is resting but not writing. The Grown-ups area has a **touch check** pad to see how the pen and his palm are told apart on your tablet.
 - **Pen pressure.** With an active pen (one that pairs with the tablet, such as the Lenovo Tab Pen), the app records how hard he presses. The Grown-ups area shows it as light, comfortable or pressing hard, overall and per character. A plain rubber-tip stylus can't sense pressure, and the app says so.
 - **Paper practice.** Print a sheet (or save it as a PDF) of his weakest numbers: a model, two dotted copies with start dots, and three empty boxes per row. When he writes on paper, tap **Done on paper** in the Grown-ups area, optionally rate how it looked, and he gets his one picture, just like on the tablet. Paper ratings show next to his tablet stars.
+- **Activity log, for diagnosing problems.** The app keeps a list of what happened in each session: sheets, boxes and stars, restarts and why, the line his pen drew, and every touch the app ignored (palm-sized, not on the start dot, and so on). It stays on the tablet; Grown-ups → Logs can save it to Downloads, share it, delete it or switch it off. `node tools/analyze-log.js <file>` prints a summary of progress and likely problems.
 - **Safe and private.** Full screen, the back button is ignored on his screens, and the Grown-ups area needs a 2-second press on the gear. Works fully offline. No ads, no accounts, and no data leaves the tablet.
 
 ## Road to pencil and paper
@@ -45,7 +46,7 @@ Built as an **Android app for a Lenovo tablet with a stylus**.
 2. Open it and allow installs from that source. Android may warn that it's not from the Play Store; tap *Install anyway*.
 3. In Settings, search for **App pinning** and turn it on. Then pin Learn2Write so he stays inside the app.
 
-This is a debug-signed build. A future build made on another computer may need the old app uninstalled first, which resets his stars. To avoid that, set up one permanent signing key and use it for every build.
+Every build is signed with the key in `app/android/keystore/`, so a new version installs over the last one whichever computer built it. Versions before 0.11 used a different key: uninstall those once before installing 0.11 or later (this resets his stars).
 
 ## Build the APK yourself
 

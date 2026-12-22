@@ -7,8 +7,8 @@ android {
         applicationId "com.picturepen.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 17
-        versionName "0.10.1"
+        versionCode 18
+        versionName "0.11.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +16,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // One fixed signing key, kept in the project, so every build can install over the last one
+    // whichever machine made it. (A sideloaded family app: the key is not a secret worth guarding.)
+    signingConfigs {
+        learn2write {
+            storeFile file('../keystore/learn2write.keystore')
+            storePassword 'learn2write'
+            keyAlias 'learn2write'
+            keyPassword 'learn2write'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.learn2write
+        }
         release {
+            signingConfig signingConfigs.learn2write
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

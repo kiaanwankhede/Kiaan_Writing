@@ -275,7 +275,7 @@
       <li><b>Green start dot</b>Where to put the pen. Only the next stroke's dot shows. No numbers on it, because he is learning those.</li>
       <li><b>Arrows + finish ring</b>Which way to go and where to stop.</li>
       <li><b>"Show me" dot</b>Draws the stroke first while a number is new. Then it fades: it waits 3–5 seconds so he can start on his own, and once he writes without a path it comes only if he asks or is stuck.</li>
-      <li><b>Blue ink</b>Only moves forward along the right path. Lifting the pen or leaving the path mid-stroke starts the number again from the green dot.</li>
+      <li><b>Blue ink and the road</b>The ink only moves forward. The grey road is exactly the zone that counts: leave it, or lift the pen mid-stroke, and the character starts again from the green dot.</li>
       <li><b>Name + voice</b>"Letter E": the voice says "E" as it appears.</li>
       <li><b>Stars</b>One fills for each box. When the sheet is full, he gets his picture.</li>
     </ol>
@@ -285,11 +285,11 @@
 <!-- 11 · GROWS WITH HIM ================================================== -->
 <section class="slide">
   <p class="kicker">Mock screen 3 · Grows with him</p>
-  <h2>12 steps for every character: bigger sheets, less room, less help</h2>
+  <h2>12 steps for every character: bigger sheets, narrower road, less help</h2>
   <div class="trio">
     <div>
       <div class="device tablet"><img src="assets/screens/trace-l1.png" alt="Step 1: one very big character"></div>
-      <p class="cap"><b>Step 1</b>One very big character, lots of room. Arrows, dots and demo.</p>
+      <p class="cap"><b>Step 1</b>A wide road, with arrows, dots and demo.</p>
     </div>
     <div>
       <div class="device tablet"><img src="assets/levels/level6.jpg" alt="Step 6: three small characters on a faint path"></div>
@@ -493,13 +493,13 @@
       <table class="compare levels-t">
         <thead><tr><th>Stage</th><th>Steps</th><th>What he does</th><th>What changes</th></tr></thead>
         <tbody>
-          <tr><td>Tracing on a road</td><td>1–6</td><td>Traces a thick grey road</td><td>Smaller, less room, and the guide fades (arrows → dots → faint)</td></tr>
+          <tr><td>Tracing on a road</td><td>1–6</td><td>Traces a thick grey road</td><td>The road narrows and the guide fades (arrows → dots → faint)</td></tr>
           <tr><td>Dotted outline</td><td>7–8</td><td>Traces a thin dotted character, like the paper sheet</td><td>Medium, then smaller and tighter</td></tr>
           <tr><td>Copy the model</td><td>9–10</td><td>Writes freely, copying a model</td><td>Big, then school-paper size</td></tr>
           <tr><td>Hear it, write it</td><td>11–12</td><td>Writes from memory when the voice says it</td><td>Big, then school-paper size</td></tr>
         </tbody>
       </table>
-      <p class="small muted" style="margin-top:8px">Room to wander goes from 18 down to 8 hundredths of the character's height. Each new stage starts a little easier again. "Show me" stays available at every step. <a href="levels.html">See every step in detail →</a></p>
+      <p class="small muted" style="margin-top:8px">The road's half-width goes from 12 down to 7 hundredths of the character's height, and he must stay on it. Each new stage starts a little easier again. "Show me" stays available at every step. <a href="levels.html">See every step in detail →</a></p>
     </div>
   </div>
 </section>
@@ -569,9 +569,9 @@
       <ol class="legend" style="gap:11px">
         <li><b>Letters are data</b>Each shape is a list of strokes in a 100 × 100 box, in the order children are taught. Sampled every 1 unit.</li>
         <li><b>Start at the head</b>The pen must land near the blue or green dot. Anywhere else just makes the dot pulse.</li>
-        <li><b>Look ahead, never back</b>The engine finds the closest point up to 22 units ahead. If it is inside the room allowed at his level (18 at Step 1 down to 8 at Step 6), the ink moves there.</li>
+        <li><b>Look ahead, never back</b>The engine finds the closest point up to 22 units ahead. If it is on the road (12 units either side at Step 1, down to 7 at Step 8), the ink moves there.</li>
         <li><b>Order and direction for free</b>Progress only goes forward, so stroke order and direction are always right.</li>
-        <li><b>Whole strokes only</b>Lifting mid-stroke (longer than 0.3 s) or going right off the path starts the number again. After 3 restarts only that stroke restarts, so he can finish. Restarts lower his stars.</li>
+        <li><b>Whole strokes only</b>Lifting mid-stroke (longer than 0.3 s) or leaving the road starts the character again. After 3 restarts only that stroke restarts, so he can finish. Restarts lower his stars.</li>
       </ol>
       <p class="small muted" style="margin-top:14px">Other apps use pixel masks ("colour inside the letter") or per-stroke paths with checkpoints. Per-stroke paths are what make demos, arrows and stroke order possible. In free writing (Steps 9–12) the shape is checked separately, with the $P point-cloud recognizer, plus a check of start point, direction and mirror images.</p>
     </div>
@@ -584,25 +584,25 @@
   <h2>What exists today, and what comes next</h2>
   <div class="grid-3">
     <div class="card" style="box-shadow:inset 0 0 0 3px var(--teal), 0 8px 22px rgba(31,42,68,.06)">
-      <span class="pill">Built · v0.9</span>
+      <span class="pill">Built · v0.11</span>
       <ul class="clean check" style="margin-top:14px">
         <li>Numbers 1–9 and letters A–Z, mixed</li>
         <li>A step per character (12 steps), moved by the app</li>
         <li>Notebook sheets of 6 to 12 boxes, then a picture</li>
         <li>Finished boxes show his real pencil line</li>
+        <li>Activity log you can save or share</li>
         <li>614 calm pictures, 10 or more per letter</li>
         <li>Stats and stars per character</li>
         <li>Palm guard, pressure, paper sheets</li>
       </ul>
     </div>
     <div class="card">
-      <span class="pill ink">Next · v1.0</span>
+      <span class="pill ink">Next</span>
       <ul class="clean dash" style="margin-top:14px">
         <li>Write his name</li>
         <li>Number 0 and lowercase letters</li>
         <li>A parent's recorded voice for the words</li>
         <li>Weekly progress summary to share</li>
-        <li>One permanent signing key for updates</li>
       </ul>
     </div>
     <div class="card">
@@ -641,7 +641,7 @@
     <div class="card">
       <h3>Install</h3>
       <ol class="legend" style="margin-top:14px; gap:10px">
-        <li><b>Get the file</b>Download <code>learn2write.apk</code> on the tablet (<a href="download/learn2write.apk">download link</a>). Version 0.8 installs over earlier versions and starts fresh, with new stars and steps.</li>
+        <li><b>Get the file</b>Download <code>learn2write.apk</code> on the tablet (<a href="download/learn2write.apk">download link</a>). Uninstall any version before 0.11 first (its signing key changed); later versions install over each other.</li>
         <li><b>Allow the install</b>Open it and allow installs from this source. Android may warn that it's not from the Play Store: tap <i>Install anyway</i>.</li>
         <li><b>Open Learn2Write</b>It starts with 1, L and T at Step 1.</li>
       </ol>

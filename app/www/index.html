@@ -263,6 +263,13 @@
             </div>
           </div>
           <div class="field">
+            <span class="label">If he goes outside the road <small>Strict: the road he sees is the rule, and leaving it starts the character again. Gentle: only when he goes far off</small></span>
+            <div class="seg" data-setting="outside">
+              <button data-value="strict">Strict</button>
+              <button data-value="gentle">Gentle</button>
+            </div>
+          </div>
+          <div class="field">
             <span class="label">If he lifts the pen or leaves the path mid-stroke <small>a quick bounce of the pen is ignored; after 3 restarts on one number, only that stroke restarts so he can finish</small></span>
             <div class="seg" data-setting="restart">
               <button data-value="number">Start the number again</button>
@@ -308,13 +315,32 @@
         </section>
 
         <section class="panel">
+          <h3>Logs</h3>
+          <p class="hint">A list of what happened in each session: sheets, boxes and stars, restarts and why, the line his pen drew, and touches the app ignored. It is kept on this tablet only. The app never sends it anywhere; it leaves the tablet only if you save or share it yourself.</p>
+          <div class="field">
+            <span class="label">Keep a log</span>
+            <div class="seg" data-setting="log">
+              <button data-value="on">On</button>
+              <button data-value="off">Off</button>
+            </div>
+          </div>
+          <p class="hint" id="log-info"></p>
+          <div class="log-btns">
+            <button class="soft-btn primary-soft" id="btn-log-save">Save to Downloads</button>
+            <button class="soft-btn" id="btn-log-share">Share log</button>
+            <button class="soft-btn danger" id="btn-log-clear">Delete log</button>
+          </div>
+          <p class="hint" id="log-msg" aria-live="polite"></p>
+        </section>
+
+        <section class="panel">
           <h3>Reset</h3>
           <p class="hint">Clears stars, level and session history. Settings stay.</p>
           <button class="soft-btn danger" id="btn-reset">Reset progress</button>
         </section>
 
-        <p class="fineprint">Learn2Write · works offline · nothing leaves this tablet.<br>
-          Pictures: Twemoji (jdecked/twemoji), CC BY 4.0. Font: Nunito, SIL Open Font License.</p>
+        <p class="fineprint">Learn2Write 0.11.0 · works offline · nothing leaves this tablet unless you share the log.<br>
+          Pictures: Openclipart (public domain). Star and thumbs-up icons: Twemoji, CC BY 4.0. Font: Nunito, SIL Open Font License.</p>
       </main>
     </section>
 

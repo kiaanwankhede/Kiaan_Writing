@@ -27,19 +27,21 @@
   //   1/100ths of a character, guide = what helps him.
   // Every character has its own step on this ladder (see chState). n = how many fit on
   // one screen; a set of writes (5 by default) is spread over as many screens as needed.
+  // tol = half the width of the road, in 1/100ths of the character's height. The road he
+  // sees is exactly the zone that counts: leave it and the character starts again.
   var LEVELS = [
-    { n: 1, size: 0.96, tol: 15, guide: 'strong', stage: 1, note: 'Trace · lots of room · arrows · sheet of 6' },
-    { n: 1, size: 0.86, tol: 13, guide: 'strong', stage: 1, note: 'Trace · plenty of room · arrows · sheet of 6' },
-    { n: 1, size: 0.86, tol: 13, guide: 'medium', stage: 1, note: 'Trace · plenty of room · dots only · sheet of 6' },
-    { n: 2, size: 0.74, tol: 10, guide: 'medium', stage: 1, note: 'Trace · good room · dots only · sheet of 6' },
-    { n: 2, size: 0.74, tol: 10, guide: 'light',  stage: 1, note: 'Trace · good room · faint path · sheet of 9' },
-    { n: 3, size: 0.62, tol: 8,  guide: 'light',  stage: 1, note: 'Trace · less room · faint path · sheet of 9' },
-    { n: 2, size: 0.74, tol: 9,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · some room · sheet of 9' },
-    { n: 3, size: 0.62, tol: 7,  guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · less room · sheet of 9' },
-    { n: 1, size: 0.80, tol: 12, guide: 'free',   stage: 3, model: true, startDot: true, note: 'Copy the models · with a start dot · sheet of 12' },
-    { n: 3, mm: 22,     tol: 10, guide: 'free',   stage: 3, model: true, note: 'Copy the models · no start dot · sheet of 12' },
-    { n: 1, size: 0.80, tol: 12, guide: 'memory', stage: 4, startDot: true, note: 'Hear it, write it · with a start dot · sheet of 12' },
-    { n: 3, mm: 22,     tol: 10, guide: 'memory', stage: 4, note: 'Hear it, write it · no help · sheet of 12' }
+    { n: 1, size: 0.96, tol: 12,  guide: 'strong', stage: 1, note: 'Trace · wide road · arrows · sheet of 6' },
+    { n: 1, size: 0.86, tol: 11,  guide: 'strong', stage: 1, note: 'Trace · a little narrower · arrows · sheet of 6' },
+    { n: 1, size: 0.86, tol: 11,  guide: 'medium', stage: 1, note: 'Trace · dots only · sheet of 6' },
+    { n: 2, size: 0.74, tol: 9.5, guide: 'medium', stage: 1, note: 'Trace · narrower road · dots only · sheet of 6' },
+    { n: 2, size: 0.74, tol: 9.5, guide: 'light',  stage: 1, note: 'Trace · faint road · sheet of 9' },
+    { n: 3, size: 0.62, tol: 8,   guide: 'light',  stage: 1, note: 'Trace · narrow faint road · sheet of 9' },
+    { n: 2, size: 0.74, tol: 8,   guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · sheet of 9' },
+    { n: 3, size: 0.62, tol: 7,   guide: 'dotted', stage: 2, startDot: true, note: 'Dotted outline · tighter · sheet of 9' },
+    { n: 1, size: 0.80, tol: 11,  guide: 'free',   stage: 3, model: true, startDot: true, note: 'Copy the models · with a start dot · sheet of 12' },
+    { n: 3, mm: 22,     tol: 10,  guide: 'free',   stage: 3, model: true, note: 'Copy the models · no start dot · sheet of 12' },
+    { n: 1, size: 0.80, tol: 11,  guide: 'memory', stage: 4, startDot: true, note: 'Hear it, write it · with a start dot · sheet of 12' },
+    { n: 3, mm: 22,     tol: 10,  guide: 'memory', stage: 4, note: 'Hear it, write it · no help · sheet of 12' }
   ];
   // Saved levels from older versions, mapped onto today's 24 levels:
   // v1 had 9 levels; v2 had 22 (its 21-22 are now 22-23).
@@ -57,7 +59,7 @@
 
   var DEFAULTS = {
     settings: {
-      name: '', set: 'both', order: 'steps', turns: '3', sheetSize: 'auto', pace: 'steady', stepMark: 'on',
+      name: '', set: 'both', order: 'steps', turns: '3', sheetSize: 'auto', pace: 'steady', stepMark: 'on', outside: 'strict', log: 'on',
       levelMode: 'auto', fixedLevel: '1',
       demo: 'fade', voice: 'spell', chime: 'on', calm: prefersReduced ? 'on' : 'off', palm: 'on', sheet: 'weak', restart: 'number', statsRange: '30'
     },
@@ -86,6 +88,41 @@
   }
   var data = load();
   var S = data.settings;
+  var APP_VERSION = '0.11.0';
+
+  // ---------------------------------------------------------------- activity log
+  // A plain list of what happened (sheets, boxes, restarts, touches the app ignored and
+  // why), kept on the tablet only. A grown-up can save or share it from the Grown-ups
+  // area so problems can be diagnosed. Nothing is sent anywhere by the app itself.
+  var LOG_KEY = 'l2w.log', LOG = [], logDirty = false;
+  try { LOG = JSON.parse(localStorage.getItem(LOG_KEY) || '[]') || []; } catch (e) { LOG = []; }
+  function log(ev, o) {
+    if (S.log === 'off') return;
+    o = o || {}; o.e = ev; o.t = Date.now();
+    LOG.push(o);
+    if (LOG.length > 6000) LOG = LOG.slice(-5000);
+    logDirty = true;
+  }
+  function flushLog() {
+    if (!logDirty) return;
+    logDirty = false;
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(LOG)); }
+    catch (e) { LOG = LOG.slice(-Math.floor(LOG.length / 2)); try { localStorage.setItem(LOG_KEY, JSON.stringify(LOG)); } catch (e2) {} }
+  }
+  setInterval(flushLog, 4000);
+  document.addEventListener('visibilitychange', flushLog);
+  window.addEventListener('pagehide', flushLog);
+  window.addEventListener('error', function (e) { log('err', { m: String(e.message).slice(0, 200), at: (e.filename || '').split('/').pop() + ':' + e.lineno }); });
+  function r1(x) { return Math.round(x * 10) / 10; }
+  // His pen line in a box, thinned to at most ~70 points: "x,y x,y|x,y ..." (| = pen lifted)
+  function traceText(strokes) {
+    var n = 0; (strokes || []).forEach(function (st) { n += st.length; });
+    var step = Math.max(1, Math.ceil(n / 70));
+    return (strokes || []).map(function (st) {
+      return st.filter(function (_, i) { return i % step === 0 || i === st.length - 1; }).map(function (p) { return Math.round(p[0]) + ',' + Math.round(p[1]); }).join(' ');
+    }).join('|');
+  }
+  log('app', { v: APP_VERSION, w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio || 1, ua: navigator.userAgent.slice(0, 160) });
   if (data.levelsV !== 3) {
     var from = data.levelsV || 1;
     var mapLv = function (n) {
@@ -717,6 +754,7 @@
       si: 0, doneTurn: false, turnScores: [], own: []
     };
     dayRec().sess++;
+    log('session', { sets: session.sets.map(function (x) { return x.key + ':' + x.lv + ':' + x.R; }) });
     save();
     startTurn();
   }
@@ -770,6 +808,7 @@
     $('step-mark').textContent = S.stepMark === 'off' ? '' : 'Step ' + set.lv + ' of ' + LEVELS.length;
     renderStars($('stars-trace'), true);
     show('trace');
+    log('sheet', { k: set.key, lv: set.lv, boxes: keys.length, px: geo.cells[0] ? Math.round(geo.cells[0].s) : 0, tol: r1(tolUnits()), guide: L.guide });
     beginChar(450);
   }
   function cur() { return T.chars[T.ci]; }
@@ -852,16 +891,27 @@
     var r = canvas.getBoundingClientRect(), c = geo.cells[ci];
     return [(e.clientX - r.left - c.x) * 100 / c.s, (e.clientY - r.top - c.y) * 100 / c.s];
   }
-  function tolUnits() { return T.L.tol; }
+  // Half the road's width in character units; never thinner than about 10 px each side.
+  function tolUnits() { var c = geo.cells[T.ci] || geo.cells[0]; return Math.max(T.L.tol, c ? 1000 / c.s : 0); }
+  // How far the pen is from the nearest part of the whole character's outline.
+  function outlineDist(c, p) {
+    var best = Infinity;
+    for (var k = 0; k < c.strokes.length; k++) {
+      var P = c.strokes[k].pts;
+      for (var i = 0; i < P.length; i += 2) { var d = dist(p, P[i]); if (d < best) best = d; }
+    }
+    return best;
+  }
   function startTolUnits() {
     var c = geo.cells[T.ci];
-    return Math.max(T.L.tol * 1.35, 12, 26 * 100 / c.s); // never smaller than ~26 px
+    return Math.max(tolUnits() * 1.35, 12, 26 * 100 / c.s); // never smaller than ~26 px
   }
 
   function playDemo(isHelp) {
     if (!T || T.done) return;
     var c = cur(), st = c.strokes[c.si];
     if (isHelp) c.m.helps++;
+    log('demo', { ci: T.ci, k: c.key, asked: isHelp ? 1 : 0 });
     if (c.free && !c.assist) {
       var tot = c.strokes.reduce(function (a, s) { return a + s.len; }, 0);
       T.demo = { model: !!T.L.model, cell: !T.L.model, ci: T.ci, t0: performance.now(), dur: Math.max(900, tot * 12) };
@@ -881,26 +931,35 @@
   //    the touches that actually write, and never drops below a child's finger.
   // 2) Take-over: a touch that is not writing (e.g. a resting palm) gives way
   //    to the next touch, so the pen is never locked out.
-  var contactSizes = [];
+  var contactSizes = (data.pen && data.pen.sizes) ? data.pen.sizes.slice() : [];
   function contactSize(e) {
     var s = Math.max(e.width || 0, e.height || 0);
     return s > 1.5 ? s : 0; // 0 = this tablet does not report touch size
   }
   function palmLimit() {
-    if (contactSizes.length < 3) return 80;
+    // Until the app has seen a few real writing touches it does not guess: an early guess
+    // (80 px) could mistake a stylus for a palm, so the pen did nothing in the first box.
+    if (contactSizes.length < 3) return Infinity;
     var a = contactSizes.slice().sort(function (x, y) { return x - y; });
-    return clamp(a[Math.floor(a.length / 2)] * 3, 60, 110);
+    return clamp(a[Math.floor(a.length / 2)] * 3, 70, 170);
   }
   function looksLikePalm(e) {
     if (S.palm !== 'on' || e.pointerType !== 'touch') return false;
     var s = contactSize(e);
-    return s > 0 && s > palmLimit();
+    if (!(s > 0 && s > palmLimit())) return false;
+    // A touch that lands right on the start dot is the pen, whatever its size.
+    if (T && !T.tracking && !T.done && geo.cells[T.ci]) {
+      var c = cur(), p = toUnits(e, T.ci);
+      if (c.free && !c.assist ? inCell(p) && !c.ink.length && dist(p, c.strokes[0].pts[0]) < 18 : dist(p, pointAt(c.strokes[c.si], c.prog)) <= startTolUnits()) return false;
+    }
+    return true;
   }
   function noteWritingSize(e) {
     var s = contactSize(e);
     if (!s || e.pointerType !== 'touch') return;
-    contactSizes.push(s);
+    contactSizes.push(Math.round(s));
     if (contactSizes.length > 15) contactSizes.shift();
+    data.pen.sizes = contactSizes.slice();
   }
   function canTakeOver(e) {
     if (S.palm !== 'on') return e.pointerType === 'pen' && T.downType !== 'pen';
@@ -919,10 +978,12 @@
   canvas.addEventListener('pointerdown', function (e) {
     if (!T || T.done) return;
     if (e.pointerType === 'pen') { penDown = true; lastPenAt = performance.now(); }
-    if (palmBlocked(e) || looksLikePalm(e)) return;
+    var dl = { ci: T.ci, pt: e.pointerType, sz: Math.round(contactSize(e)), pr: r1(e.pressure || 0), lim: isFinite(palmLimit()) ? palmLimit() : 0 };
+    if (palmBlocked(e)) { dl.r = 'ignored: finger while pen in use'; log('down', dl); return; }
+    if (looksLikePalm(e)) { dl.r = 'ignored: palm-sized'; log('down', dl); return; }
     if (T.downId !== null && T.downId !== e.pointerId) {
-      if (!canTakeOver(e)) return;
-      dropHolder();
+      if (!canTakeOver(e)) { dl.r = 'ignored: another touch is writing'; log('down', dl); return; }
+      dropHolder(); dl.took = 1;
     }
     e.preventDefault();
     audio();
@@ -930,9 +991,10 @@
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     var p = toUnits(e, T.ci);
     T.finger = p; T.hover = null;
-    if (cur().free && !cur().assist) { freeDown(e, p); if (T.tracking) noteWritingSize(e); notePressure(e); return; }
-    if (!tryPickUp(p)) T.nudgeAt = performance.now(); // gently point at where to start; no error sound
-    else noteWritingSize(e);
+    if (cur().free && !cur().assist) { freeDown(e, p); if (T.tracking) noteWritingSize(e); notePressure(e); dl.r = T.tracking ? 'writing' : 'outside the box'; log('down', dl); return; }
+    if (!tryPickUp(p)) { T.nudgeAt = performance.now(); dl.r = 'not on the start dot'; dl.d = Math.round(dist(p, pointAt(cur().strokes[cur().si], cur().prog))); } // gently point at where to start; no error sound
+    else { noteWritingSize(e); dl.r = 'writing'; }
+    log('down', dl);
     rawPoint(cur(), p, e);
     notePressure(e);
   });
@@ -966,12 +1028,12 @@
       // A quick bounce of the pen is forgiven; a real lift starts again.
       clearTimeout(T.liftTimer);
       T.liftTimer = setTimeout(function () {
-        if (T && cur() === c && !T.tracking && !c.done && c.prog > 3) { c.m.lapses++; restartChar(c); }
+        if (T && cur() === c && !T.tracking && !c.done && c.prog > 3) { c.m.lapses++; restartChar(c, 'lift'); }
       }, 300);
     }
   }
   canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointercancel', function (e) { if (T) log('cancel', { ci: T.ci, pt: e.pointerType, mine: e.pointerId === T.downId ? 1 : 0 }); release(e); });
   canvas.addEventListener('pointerleave', function (e) { if (T && e.pointerType === 'pen' && T.downId === null) T.hover = null; });
 
   // Pen pressure (0..1), reported by active styluses such as the Lenovo Tab Pen.
@@ -1004,10 +1066,11 @@
   // green dot (or just that stroke, per the grown-ups setting). No buzzer: the ink
   // fades and the dot pulses. After 3 restarts on one number, "Show me" plays and
   // only the current stroke restarts, so he can always finish.
-  function restartChar(c) {
+  function restartChar(c, why) {
     if (S.restart === 'off' || !T || c.done) return;
     c.restarts = (c.restarts || 0) + 1;
     var scope = S.restart === 'stroke' || c.restarts > 3 ? 'stroke' : 'number';
+    log('restart', { ci: T.chars.indexOf(c), k: c.key, why: why || 'lift', scope: scope, si: c.si, prog: Math.round(c.prog), n: c.restarts });
     var segs = [];
     if (scope === 'number') for (var i = 0; i < c.si; i++) segs.push([i, c.strokes[i].len]);
     if (c.prog > 0) segs.push([c.si, c.prog]);
@@ -1019,7 +1082,8 @@
     T.nudgeAt = performance.now();
     T.lastProgressAt = performance.now();
     if (!c.assist) $('trace-label').textContent = 'Start again from the green dot';
-    if (!T.saidRestart && S.voice !== 'off') { T.saidRestart = true; stopSpeech(); speak('Again, from the green dot'); }
+    if (!c.assist && why === 'outside') $('trace-label').textContent = 'Stay on the road. Start again from the green dot';
+    if (!T.saidRestart && S.voice !== 'off') { T.saidRestart = true; stopSpeech(); speak(why === 'outside' ? 'Stay on the road. Again, from the green dot' : 'Again, from the green dot'); }
     if (c.restarts === 3) setTimeout(function () { if (T && cur() === c && !T.tracking) playDemo(true); }, 600);
   }
 
@@ -1042,12 +1106,17 @@
       if (d < bd) { bd = d; best = i; }
     }
     T.finger = p;
-    if (bd > tol * 2.2) { // went right off the path
+    // Strict (default): the moment the pen leaves the road he sees, the character starts
+    // again. Gentle: only when it goes far off (the earlier behaviour).
+    var off = S.outside === 'gentle' ? bd > tol * 2.2 : outlineDist(c, p) > tol + 1.5;
+    if (off) {
+      if (c.prog <= 3 && S.outside !== 'gentle') return; // still settling onto the start
       T.tracking = false; c.m.lapses++;
-      if (S.restart !== 'off' && c.prog > 3) restartChar(c);
+      if (S.restart !== 'off' && c.prog > 3) restartChar(c, 'outside');
+      else log('outside', { ci: T.ci, k: c.key, kept: 1 });
       return;
     }
-    c.m.devSum += bd; c.m.devN++;
+    c.m.devSum += Math.min(bd, tol); c.m.devN++;
     if (bd <= tol) {
       var s = st.cum[best];
       if (s > c.prog) { c.prog = s; T.lastProgressAt = performance.now(); }
@@ -1093,6 +1162,7 @@
     var ok = dT <= 1.45 && dT <= best * 1.15 && big >= 22;
     var form = ok ? formationCheck(c, strokes, cand, dT) : null;
     lastEval = { key: c.key, dT: dT, best: best, ok: ok, form: form };
+    log('check', { ci: T.ci, k: c.key, ok: ok ? 1 : 0, dT: r1(dT), other: isFinite(best) ? r1(best) : 0, size: Math.round(big), issue: form && form.issue ? form.issue : '' });
     if (form && form.issue) c.m.wrongWay = (c.m.wrongWay || 0) + 1;
     if (ok && !form.issue) {
       var inLines = 0, total = 0;
@@ -1119,6 +1189,8 @@
     stt.stage = stt.stage || {};
     stt.stage[T.L.stage] = (stt.stage[T.L.stage] || 0) + 1;
     var set = session.sets && session.sets[session.si];
+    log('box', { ci: T.ci, k: c.key, lv: T.lv, st: starsFor(score), sc: Math.round(score * 100) / 100, re: c.restarts || 0, lap: c.m.lapses, help: c.m.helps, demo: c.m.shown, assist: c.assist ? 1 : 0, wrong: c.m.wrongWay || 0,
+      ms: Math.round(performance.now() - (c.m.t0 || performance.now())), pt: T.downType || '', tr: traceText(c.raw && c.raw.length && (!c.free || c.assist) ? c.raw : c.ink) });
     if (set) {
       set.scores.push(score); set.done++;
       if (c.m.shown || c.m.helps || c.assist) set.own = false;
@@ -1128,6 +1200,7 @@
       if (!set.eased && set.poor >= 2 && set.done < set.R) {
         set.eased = true;
         set.R = set.done + 1;
+        log('eased', { k: set.key, lv: set.lv, after: set.done });
         if (set.lv > 1 && S.levelMode !== 'fixed') {
           set.lv--; T.L = LEVELS[set.lv - 1]; T.lv = set.lv;
           if (T.ci + 1 < T.chars.length) T.chars[T.ci + 1] = newChar(set.key, T.L);
@@ -1206,6 +1279,7 @@
     T.own = set.own;
     praiseP = praise(set.own);
     updateMastery(set);
+    log('sheetDone', { k: set.key, lv: set.lv, boxes: set.done, stars: r1(avgStars(set.scores)), own: set.own ? 1 : 0, eased: set.eased ? 1 : 0, moved: chState(set.key).moved || 0, now: chState(set.key).lv });
     dd.lv = currentLevel();
     save();
     setTimeout(function () { showReward(set.key); }, 750);
@@ -1328,7 +1402,7 @@
         ctx.setTransform(k * m.s / 100, 0, 0, k * m.s / 100, k * m.x, k * m.y);
         ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#1F2A44'; ctx.lineWidth = 7;
         ch.strokes.forEach(function (st) { polyline(st, 0, st.len); ctx.stroke(); });
-        if (i === 0) { var p0 = ch.strokes[0].pts[0]; ctx.fillStyle = C.start; ctx.beginPath(); ctx.arc(p0[0], p0[1], 5.5, 0, Math.PI * 2); ctx.fill(); }
+        if (i === 0 && T.L.guide === 'free') { var p0 = ch.strokes[0].pts[0]; ctx.fillStyle = C.start; ctx.beginPath(); ctx.arc(p0[0], p0[1], 5.5, 0, Math.PI * 2); ctx.fill(); }
         if (i === 0 && T.demo && T.demo.model) {
           var tot = ch.strokes.reduce(function (a, s) { return a + s.len; }, 0);
           var f = Math.min(1, (now - T.demo.t0) / T.demo.dur), left = f * tot, gp = null;
@@ -1385,9 +1459,13 @@
       // Track (the road to follow). Upcoming characters wait quietly in the background.
       ctx.globalAlpha = g === 'light' ? 0.45 : 1;
       if (!isCur && !ch.done) ctx.globalAlpha *= 0.55;
-      if (g === 'dotted') { // a thin dotted outline, like the printed practice sheet
+      var roadW = 2 * Math.max(T.L.tol, 1000 / cell.s), inkW = clamp(roadW * 0.45, 5, 11);
+      if (g === 'dotted') { // a thin dotted outline, like the printed sheet, on a barely visible band he must stay inside
+        ctx.save(); ctx.globalAlpha *= 0.5; ctx.strokeStyle = C.track; ctx.lineWidth = roadW;
+        ch.strokes.forEach(function (st) { polyline(st, 0, st.len); ctx.stroke(); });
+        ctx.restore();
         ctx.strokeStyle = '#8E95A1'; ctx.lineWidth = 2.6; ctx.setLineDash([0.1, 5.5]);
-      } else { ctx.strokeStyle = C.track; ctx.lineWidth = 17; }
+      } else { ctx.strokeStyle = C.track; ctx.lineWidth = roadW; }
       ch.strokes.forEach(function (st) { polyline(st, 0, st.len); ctx.stroke(); });
       ctx.setLineDash([]);
       ctx.globalAlpha = 1;
@@ -1397,7 +1475,7 @@
         var ff = (now - T.fade.t0) / 500;
         if (ff >= 1 || calm) T.fade = null;
         else {
-          ctx.globalAlpha = 1 - ff; ctx.strokeStyle = C.ink; ctx.lineWidth = g === 'dotted' ? 6 : 11;
+          ctx.globalAlpha = 1 - ff; ctx.strokeStyle = C.ink; ctx.lineWidth = g === 'dotted' ? Math.min(6, inkW) : inkW;
           T.fade.segs.forEach(function (sg) { polyline(ch.strokes[sg[0]], 0, sg[1]); ctx.stroke(); });
           ctx.globalAlpha = 1;
         }
@@ -1405,7 +1483,7 @@
 
       // Ink (thinner over a dotted outline, like a pen)
       ctx.strokeStyle = C.ink;
-      ctx.lineWidth = g === 'dotted' ? 6 : 11;
+      ctx.lineWidth = g === 'dotted' ? Math.min(6, inkW) : inkW;
       if (T.done && !calm) {
         var gl = Math.min(1, (now - T.glowAt) / 500);
         ctx.shadowColor = 'rgba(66, 99, 235, .45)';
@@ -1499,6 +1577,7 @@
   function showReward(key) {
     var rw = nextReward(key);
     shownReward = rw;
+    log('reward', { k: key || '', w: rw.w });
     dayRec().pics++;
     save();
     session.doneTurn = true;
@@ -1532,6 +1611,8 @@
 
   // ---------------------------------------------------------------- done
   function finishSession() {
+    log('sessionEnd', { sets: session.sets.length });
+    flushLog();
     var sc = session.turnScores;
     var avg = sc.length ? sc.reduce(function (a, b) { return a + b; }, 0) / sc.length : 0;
     data.sessions.push({ at: Date.now(), level: currentLevel(), turns: session.sets.length, avg: Math.round(avg * 100) / 100 });
@@ -1628,6 +1709,7 @@
     });
     renderPressure(keys);
     renderPaper(keys);
+    renderLog();
     var seen = data.rewardPos || 0;
     $('pictures-seen').textContent = seen + ' pictures shown so far · ' + REWARDS.length + ' in the library';
 
@@ -1918,6 +2000,48 @@
   }
   window.addEventListener('resize', function () { if (current === 'parent') renderStats(setKeys()); });
 
+  // ---------------------------------------------------------------- logs (grown-ups)
+  function logFile() {
+    var d = new Date(), z = function (n) { return ('0' + n).slice(-2); };
+    var name = 'learn2write-log-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + '.txt';
+    var body = { app: 'Learn2Write', version: APP_VERSION, exported: d.toISOString(), settings: S, steps: data.ch || {}, introduced: stepCount(),
+      days: data.days || {}, pen: data.pen || {}, events: LOG };
+    return { name: name, text: JSON.stringify(body) };
+  }
+  function renderLog() {
+    var first = LOG.length ? fmtDate(LOG[0].t) : '';
+    var kb = Math.round(JSON.stringify(LOG).length / 1024);
+    $('log-info').textContent = S.log === 'off' ? 'The log is switched off. Nothing new is being added.' + (LOG.length ? ' ' + LOG.length + ' earlier entries are still saved.' : '')
+      : LOG.length ? LOG.length + ' entries since ' + first + ' (about ' + kb + ' KB). The oldest are dropped after 5,000.' : 'Nothing logged yet.';
+  }
+  function logMsg(t) { $('log-msg').textContent = t; }
+  $('btn-log-save').addEventListener('click', function () {
+    flushLog();
+    var f = logFile(), nat = window.L2WNative;
+    if (nat && nat.saveLog) {
+      var where = '';
+      try { where = nat.saveLog(f.name, f.text); } catch (e) {}
+      logMsg(where ? 'Saved as ' + where + '. Open the Files app, Downloads, to find it.' : 'Could not save to Downloads on this tablet. Use "Share log" instead.');
+      return;
+    }
+    try { // in a browser: an ordinary download
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([f.text], { type: 'text/plain' })); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      logMsg('Downloaded ' + f.name + '.');
+    } catch (e2) { logMsg('Could not save the log here.'); }
+  });
+  $('btn-log-share').addEventListener('click', function () {
+    flushLog();
+    var f = logFile(), nat = window.L2WNative;
+    if (nat && nat.shareLog) { try { nat.shareLog(f.name, f.text); logMsg('Choose where to send ' + f.name + '.'); } catch (e) { logMsg('Sharing did not open. Try "Save to Downloads".'); } }
+    else logMsg('Sharing works in the tablet app. Here, use "Save to Downloads".');
+  });
+  $('btn-log-clear').addEventListener('click', function () {
+    if (!window.confirm('Delete the saved log? His stars, steps and stats are not affected.')) return;
+    LOG = []; logDirty = true; flushLog(); logMsg('Log deleted.'); renderLog();
+  });
+
   // ---------------------------------------------------------------- paper practice
   var paperSel = [], paperRating = 0;
   function weakest(n) {
@@ -2047,7 +2171,7 @@
   $('btn-show').addEventListener('click', function () { audio(); playDemo(true); });
   $('btn-hear').addEventListener('click', function () { if (T && !T.done) sayName(cur().key); });
   holdButton($('btn-parent'), 2000, function () { show('parent'); });
-  holdButton($('btn-exit'), 1200, function () { show('home'); });
+  holdButton($('btn-exit'), 1200, function () { var st = session && session.sets && session.sets[session.si]; log('exit', st ? { k: st.key, done: st.done, of: st.R } : {}); show('home'); });
 
   // Android back button: never drops him out of the app.
   if (NativeApp && NativeApp.addListener) {
