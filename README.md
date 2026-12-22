@@ -64,6 +64,8 @@ After changing anything in `app/www`, run `npm run android:build` again.
 
 To check the screens quickly on a computer: `cd app/www && python3 -m http.server 8000`, then open http://localhost:8000. In a browser, speech uses the browser's own voice.
 
+The steps PowerPoint is built from the steps page and its screenshots: `npm install pptxgenjs`, then `node tools/build-pptx.js`.
+
 ## Presentation website (GitHub Pages)
 
 Live at **https://kiaanwankhede.github.io/Kiaan_Writing/**, with the Android app at
