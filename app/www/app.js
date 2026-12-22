@@ -489,12 +489,11 @@
     return clamp(Math.round(ks.reduce(function (a, k) { return a + data.ch[k].lv; }, 0) / ks.length), 1, LEVELS.length);
   }
   // After a set: the app works out by itself whether this character moves up or down.
-  // Pace "steady" (default): no hurry. A character moves up one step only after 4 good
-  //   sets in a row (8 stars or more) spread over at least 3 different days, and at
-  //   most one step per day.
+  // Pace "steady" (default): no hurry. A character moves up one step after 4 good sheets
+  //   in a row (8 stars or more), and at most one step per day.
   // Pace "faster": 2 good sets in a row, or one near-perfect set done on his own.
   // Down: a set under 4 stars, or a set that had to be made easier half-way.
-  function paceRule() { return S.pace === 'fast' ? { sets: 2, days: 1, perDay: 2 } : { sets: 4, days: 3, perDay: 1 }; }
+  function paceRule() { return S.pace === 'fast' ? { sets: 2, days: 1, perDay: 2 } : { sets: 4, days: 1, perDay: 1 }; }
   function goodRun(ch) {
     var n = 0, days = {};
     for (var i = ch.hist.length - 1; i >= 0; i--) {
@@ -1609,7 +1608,7 @@
       ? 'Steps are fixed by you. Use − and + to change a character. Switch to Automatic to let the app do it.'
       : (S.pace === 'fast'
         ? 'Automatic, faster pace: a character moves up after 2 good sets in a row (8★ or more), or one near-perfect set done on his own.'
-        : 'Automatic, steady pace: a character moves up one step only after 4 good sets in a row (8★ or more) on at least 3 different days. The small "2/4" shows how many good sets he has so far.') +
+        : 'Automatic, steady pace: a character moves up one step after 4 good sheets in a row (8★ or more), at most one step a day. The small "2/4" shows how many good sheets he has so far.') +
         ' It moves down after a set under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
     $('fixed-level-field').hidden = true;
 
