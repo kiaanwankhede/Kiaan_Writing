@@ -36,13 +36,11 @@ days.forEach((d) => {
 // ---- per character
 H('Each character (step now · boxes · stars · restarts per box · on his own · help)');
 const steps = D.steps || {};
-// Good sheets (8★ or more adds one, a weaker one takes a quarter away) towards the next step, as the app counts them.
-const need = s.pace === 'fast' ? 2 : 4;
+// Progress towards the next step, as the app counts it (ch.p, from 0.13).
 const toNext = (k) => {
-  const h = (steps[k] && steps[k].hist) || []; let n = 0;
-  h.forEach((x) => { n = Math.max(0, Math.min(need, n + ((x.s == null ? x : x.s) >= 8 ? 1 : -need / 4))); });
+  const p = steps[k] && steps[k].p;
   const all = sheets.filter((x) => x.k === k), good = all.filter((x) => x.stars >= 8).length;
-  return ` (${Math.round((n / need) * 100)}% to the next; ${good} of ${all.length} sheets were 8★ or more)`;
+  return ` (${p == null ? '?' : Math.round(p * 100)}% to the next; ${good} of ${all.length} sheets were 8★ or more)`;
 };
 const keys = [...new Set(boxes.map((b) => b.k))].sort();
 keys.forEach((k) => {

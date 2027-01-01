@@ -88,7 +88,7 @@
   }
   var data = load();
   var S = data.settings;
-  var APP_VERSION = '0.12.1';
+  var APP_VERSION = '0.13.0';
 
   // ---------------------------------------------------------------- activity log
   // A plain list of what happened (sheets, boxes, restarts, touches the app ignored and
@@ -457,11 +457,13 @@
   // One attempt at one character -> 0..1. Based on how close the pen stayed to
   // the path (compared with the room allowed at this level), how often it
   // wandered right off, and how often "Show me" help was needed.
-  function scoreAttempt(m, tol) {
-    var rel = m.devN ? (m.devSum / m.devN) / tol : 0.5;
-    var acc = 1 - clamp((rel - 0.1) / 0.7, 0, 1);
-    return clamp(acc - 0.12 * m.lapses - 0.15 * m.helps, 0, 1);
+  // Staying on the road is what counts: a box finished on the road with at most one
+  // restart is always 8 stars or more. Being close to the middle only decides 8, 9 or 10.
+  // rel = average drift from the middle (0 = middle, 1 = edge of the road).
+  function traceScore(rel, lapses, helps) {
+    return clamp(1 - 0.22 * clamp((rel - 0.2) / 0.7, 0, 1) - 0.1 * Math.max(0, lapses - 1) - 0.08 * helps, 0, 1);
   }
+  function scoreAttempt(m, tol) { return traceScore(m.devN ? (m.devSum / m.devN) / tol : 0.5, m.lapses, m.helps); }
   function starsFor(score) {
     for (var i = 0; i < STAR_CUTS.length; i++) if (score >= STAR_CUTS[i]) return 10 - i;
     return 1;
@@ -517,7 +519,7 @@
   // Each character has its own step. hist = stars of recent sets at this step.
   function chState(k) {
     if (!data.ch) data.ch = {};
-    return data.ch[k] || (data.ch[k] = { lv: 1, hist: [], sets: 0, last: 0 });
+    return data.ch[k] || (data.ch[k] = { lv: 1, hist: [], p: 0, sets: 0, last: 0 });
   }
   // Average step of the characters he has practised (for the Stats chart).
   function currentLevel() {
@@ -526,25 +528,50 @@
     return clamp(Math.round(ks.reduce(function (a, k) { return a + data.ch[k].lv; }, 0) / ks.length), 1, LEVELS.length);
   }
   // After a set: the app works out by itself whether this character moves up or down.
-  // Pace "steady" (default): no hurry. A character moves up one step after 4 good sheets
-  //   in a row (8 stars or more), and at most one step per day.
-  // Pace "faster": 2 good sets in a row, or one near-perfect set done on his own.
-  // Down: a set under 4 stars, or a set that had to be made easier half-way.
+  // Pace "steady" (default): 4 full sheets of good boxes for each step. "faster": 2, or one
+  // near-perfect sheet done on his own. No limit per day.
+  // Down: a sheet under 4 stars, or one that had to be made easier half-way.
   function paceRule() { return S.pace === 'fast' ? { sets: 2 } : { sets: 4 }; }
-  // Good sheets counted towards the next step: a good one (8★ or more) adds one, a weak
-  // one takes away a quarter of the way, never more, so one bad sheet can't undo the rest.
-  function goodRun(ch) {
-    var need = paceRule().sets, n = 0;
-    ch.hist.forEach(function (h) { n = clamp(n + ((typeof h === 'number' ? h : h.s) >= 8 ? 1 : -need / 4), 0, need); });
-    return n;
+  // ch.p = progress towards the next step, 0 to 1. Every finished box moves it a little:
+  // 8 stars or more adds its share of a sheet, 5 to 7 half of it, under 5 takes a share away.
+  // A whole good sheet adds 25% (50% at the faster pace); a whole poor one takes 25%.
+  function boxShare(stars, lv) {
+    var full = 1 / paceRule().sets;
+    return (stars >= 8 ? full : stars >= 5 ? full / 2 : -0.25) / sheetSize(lv);
   }
+  function creditBox(set, score) {
+    var ch = chState(set.key);
+    if (S.levelMode === 'fixed' || set.lv !== ch.lv) return;
+    ch.p = clamp((ch.p || 0) + boxShare(starsFor(score), set.lv), 0, 1);
+  }
+  // Once, after updating from a version that marked too hard and moved only after whole
+  // sheets: mark the boxes saved in the log again, so earlier practice counts.
+  function creditOldWork() {
+    Object.keys(data.ch || {}).forEach(function (k) {
+      var ch = data.ch[k], p = 0;
+      if (ch.p != null) return;
+      LOG.forEach(function (e) {
+        if (e.k !== k) return;
+        if (e.e === 'sheetDone' && e.moved) p = 0;
+        if (e.e !== 'box' || e.lv !== ch.lv) return;
+        var sc = e.sc;
+        if (LEVELS[e.lv - 1].stage < 3) sc = traceScore(e.sc > 0 ? 0.1 + 0.7 * clamp(1 - e.sc - 0.12 * e.lap - 0.15 * e.help, 0, 1) : 0.8, e.lap, e.help);
+        p = clamp(p + boxShare(starsFor(sc), e.lv), 0, 0.95);
+      });
+      ch.p = Math.max(p, Math.min(0.95, goodSheetsOld(ch.hist || []) / 4));
+    });
+  }
+  function goodSheetsOld(hist) {
+    return hist.reduce(function (n, h) { return clamp(n + ((typeof h === 'number' ? h : h.s) >= 8 ? 1 : -1), 0, 4); }, 0);
+  }
+  creditOldWork();
   // Progress in percent. "next" = how much of the practice for the next step is done;
   // "total" = the whole way, steps 1 to 12, including the part-way bit of this step.
   function progressOf(key) {
     var ch = (data.ch || {})[key];
-    if (!ch) return { lv: 1, good: 0, need: paceRule().sets, next: 0, total: 0 };
-    var need = paceRule().sets, good = S.levelMode === 'fixed' ? 0 : goodRun(ch);
-    return { lv: ch.lv, good: good, need: need, next: Math.round(good / need * 100), total: (ch.lv - 1 + good / need) / LEVELS.length * 100 };
+    if (!ch) return { lv: 1, next: 0, total: 0 };
+    var p = S.levelMode === 'fixed' ? 0 : ch.p || 0;
+    return { lv: ch.lv, next: Math.round(p * 100), total: (ch.lv - 1 + p) / LEVELS.length * 100 };
   }
   function pctTxt(v) { return (v > 0 && v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + '%'; }
   function stepMarkText(set) {
@@ -557,17 +584,17 @@
     return t + ' · ' + next + '% ' + (set.lv < LEVELS.length ? 'to step ' + (set.lv + 1) : 'of the last step');
   }
   function updateMastery(set) {
-    var ch = chState(set.key), st = avgStars(set.scores), today = dayKey(Date.now()), rule = paceRule();
+    var ch = chState(set.key), st = avgStars(set.scores), today = dayKey(Date.now());
     ch.sets++; ch.last = Date.now(); ch.moved = 0; ch.lastSt = Math.round(st * 10) / 10;
     if (S.levelMode === 'fixed') return;
     // At step 1 there is nothing lower to go to: a poor sheet is then just a weak one.
-    if (set.eased && set.lv < ch.lv) { ch.moved = set.lv - ch.lv; ch.lv = set.lv; ch.hist = []; return; }
-    if (st < 4 && ch.lv > 1) { ch.lv--; ch.moved = -1; ch.hist = []; return; }
+    if (set.eased && set.lv < ch.lv) { ch.moved = set.lv - ch.lv; ch.lv = set.lv; ch.hist = []; ch.p = 0; return; }
+    if (st < 4 && ch.lv > 1) { ch.lv--; ch.moved = -1; ch.hist = []; ch.p = 0; return; }
     ch.hist.push({ s: Math.round(st * 10) / 10, d: today });
     if (ch.hist.length > 60) ch.hist = ch.hist.slice(-60);
-    var ready = goodRun(ch) >= rule.sets;
+    var ready = ch.p > 0.999;
     var fast = S.pace === 'fast' && st >= 9.5 && set.own;
-    if ((ready || fast) && ch.lv < LEVELS.length) { ch.lv++; ch.moved = 1; ch.hist = []; }
+    if ((ready || fast) && ch.lv < LEVELS.length) { ch.lv++; ch.moved = 1; ch.hist = []; ch.p = 0; }
   }
   // Level changes wait for the next session, so the screen never changes
   // unexpectedly in the middle of practice.
@@ -1091,7 +1118,7 @@
     if (scope === 'number') for (var i = 0; i < c.si; i++) segs.push([i, c.strokes[i].len]);
     if (c.prog > 0) segs.push([c.si, c.prog]);
     T.fade = { ci: T.chars.indexOf(c), segs: segs, t0: performance.now() };
-    if (scope === 'number') { c.si = 0; c.raw = []; } else if (c.raw && c.raw.length) c.raw.pop();
+    if (scope === 'number') { c.si = 0; c.raw = []; c.m.devSum = 0; c.m.devN = 0; } else if (c.raw && c.raw.length) c.raw.pop();
     c.rawOpen = false;
     c.prog = 0;
     T.tracking = false;
@@ -1209,6 +1236,7 @@
       ms: Math.round(performance.now() - (c.m.t0 || performance.now())), pt: T.downType || '', tr: traceText(c.raw && c.raw.length && (!c.free || c.assist) ? c.raw : c.ink) });
     if (set) {
       set.scores.push(score); set.done++;
+      creditBox(set, score);
       if (c.m.shown || c.m.helps || c.assist) set.own = false;
       if (starsFor(score) <= 3 || c.assist || (c.restarts || 0) >= 3) set.poor++;
       // Keeping it fun: two hard writes on one sheet (very low stars, needed the path, or
@@ -1223,6 +1251,7 @@
           $('step-mark').textContent = stepMarkText(set);
         }
       }
+      $('step-mark').textContent = stepMarkText(set);
       renderStars($('stars-trace'), true);
     }
     var dc = dayRec(), a = dc.c[c.key] || (dc.c[c.key] = [0, 0, 0, 0, 0, 0, 0, 0]);
@@ -1711,9 +1740,9 @@
     });
     $('level-msg').textContent = S.levelMode === 'fixed'
       ? 'Steps are fixed by you. Use − and + to change a character. Switch to Automatic to let the app do it.'
-      : (S.pace === 'fast'
-        ? 'Automatic, faster pace: a character moves up after 2 good sheets (8★ or more), or one near-perfect set done on his own. A sheet under 8★ takes away 25%.'
-        : 'Automatic, steady pace: a character moves up one step after 4 good sheets (8★ or more). Each good sheet adds 25%. A sheet under 8★ takes away 25%.') +
+      : (S.pace === 'fast' ? 'Automatic, faster pace: ' : 'Automatic, steady pace: ') +
+        'every good box (8★ or more) fills the bar a little, and a box of 5★ to 7★ fills half as much. A full good sheet adds ' + (S.pace === 'fast' ? '50' : '25') + '%. A poor box (under 5★) takes a little away, at most 25% for a whole sheet. At 100% the letter moves up a step. ' +
+        'Staying on the road with no more than one restart is always 8★ or more.' +
         ' From step 2 on, it moves down after a sheet under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
     $('fixed-level-field').hidden = true;
 
@@ -2182,7 +2211,7 @@
     var b = e.target.closest('button');
     if (!b) return;
     var ch = chState(b.dataset.k);
-    ch.lv = clamp(ch.lv + (+b.dataset.d), 1, LEVELS.length); ch.hist = [];
+    ch.lv = clamp(ch.lv + (+b.dataset.d), 1, LEVELS.length); ch.hist = []; ch.p = 0;
     save(); renderParent();
   });
   $('btn-reset').addEventListener('click', function () {
