@@ -135,7 +135,7 @@ const W = 13.33, FOOT = 'Learn2Write · the 12 steps';
     s.addText(String(i + 1), { x: 7.2, y: y + 0.06, w: 0.36, h: 0.36, fontFace: BODY, fontSize: 12, bold: true, color: C.white, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
     s.addText(t, { x: 7.72, y, w: W - 0.6 - 7.72 - 0.25, h: 0.66, fontFace: BODY, fontSize: 14, color: C.navy, margin: 0, valign: 'middle', fit: 'shrink', isTextBox: true });
   });
-  s.addNotes('A character moves up after four good sheets in a row and steps back after a weak one. Each character moves on its own.');
+  s.addNotes('A character moves up after four good sheets. A weaker sheet takes away a quarter of that progress, and a very poor one moves it a step back. Each character moves on its own.');
 
   await pres.writeFile({ fileName: OUT });
   // Folder entries in the zip can stop the file opening through cloud services: remove them.

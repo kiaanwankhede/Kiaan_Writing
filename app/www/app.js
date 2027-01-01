@@ -88,7 +88,7 @@
   }
   var data = load();
   var S = data.settings;
-  var APP_VERSION = '0.12.0';
+  var APP_VERSION = '0.12.1';
 
   // ---------------------------------------------------------------- activity log
   // A plain list of what happened (sheets, boxes, restarts, touches the app ignored and
@@ -530,22 +530,20 @@
   //   in a row (8 stars or more), and at most one step per day.
   // Pace "faster": 2 good sets in a row, or one near-perfect set done on his own.
   // Down: a set under 4 stars, or a set that had to be made easier half-way.
-  function paceRule() { return S.pace === 'fast' ? { sets: 2, days: 1, perDay: 2 } : { sets: 4, days: 1, perDay: 1 }; }
+  function paceRule() { return S.pace === 'fast' ? { sets: 2, perDay: 2 } : { sets: 4, perDay: 1 }; }
+  // Good sheets counted towards the next step: a good one (8★ or more) adds one, a weak
+  // one takes away a quarter of the way, never more, so one bad sheet can't undo the rest.
   function goodRun(ch) {
-    var n = 0, days = {};
-    for (var i = ch.hist.length - 1; i >= 0; i--) {
-      var h = typeof ch.hist[i] === 'number' ? { s: ch.hist[i], d: '' } : ch.hist[i];
-      if (h.s < 8) break;
-      n++; days[h.d] = 1;
-    }
-    return { sets: n, days: Object.keys(days).length };
+    var need = paceRule().sets, n = 0;
+    ch.hist.forEach(function (h) { n = clamp(n + ((typeof h === 'number' ? h : h.s) >= 8 ? 1 : -need / 4), 0, need); });
+    return n;
   }
   // Progress in percent. "next" = how much of the practice for the next step is done;
   // "total" = the whole way, steps 1 to 12, including the part-way bit of this step.
   function progressOf(key) {
     var ch = (data.ch || {})[key];
     if (!ch) return { lv: 1, good: 0, need: paceRule().sets, next: 0, total: 0 };
-    var need = paceRule().sets, good = S.levelMode === 'fixed' ? 0 : Math.min(goodRun(ch).sets, need);
+    var need = paceRule().sets, good = S.levelMode === 'fixed' ? 0 : goodRun(ch);
     return { lv: ch.lv, good: good, need: need, next: Math.round(good / need * 100), total: (ch.lv - 1 + good / need) / LEVELS.length * 100 };
   }
   function pctTxt(v) { return (v > 0 && v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + '%'; }
@@ -562,12 +560,12 @@
     var ch = chState(set.key), st = avgStars(set.scores), today = dayKey(Date.now()), rule = paceRule();
     ch.sets++; ch.last = Date.now(); ch.moved = 0; ch.lastSt = Math.round(st * 10) / 10;
     if (S.levelMode === 'fixed') return;
-    if (set.eased) { ch.moved = set.lv - ch.lv; ch.lv = set.lv; ch.hist = []; return; }
-    if (st < 4) { if (ch.lv > 1) { ch.lv--; ch.moved = -1; } ch.hist = []; return; }
+    // At step 1 there is nothing lower to go to: a poor sheet is then just a weak one.
+    if (set.eased && set.lv < ch.lv) { ch.moved = set.lv - ch.lv; ch.lv = set.lv; ch.hist = []; return; }
+    if (st < 4 && ch.lv > 1) { ch.lv--; ch.moved = -1; ch.hist = []; return; }
     ch.hist.push({ s: Math.round(st * 10) / 10, d: today });
-    if (ch.hist.length > 8) ch.hist = ch.hist.slice(-8);
-    var ups = ch.upDay === today ? ch.upN || 0 : 0, run = goodRun(ch);
-    var ready = run.sets >= rule.sets && run.days >= rule.days;
+    if (ch.hist.length > 60) ch.hist = ch.hist.slice(-60);
+    var ups = ch.upDay === today ? ch.upN || 0 : 0, ready = goodRun(ch) >= rule.sets;
     var fast = S.pace === 'fast' && st >= 9.5 && set.own;
     if ((ready || fast) && ch.lv < LEVELS.length && ups < rule.perDay) { ch.lv++; ch.moved = 1; ch.hist = []; ch.upDay = today; ch.upN = ups + 1; }
   }
@@ -1714,9 +1712,9 @@
     $('level-msg').textContent = S.levelMode === 'fixed'
       ? 'Steps are fixed by you. Use − and + to change a character. Switch to Automatic to let the app do it.'
       : (S.pace === 'fast'
-        ? 'Automatic, faster pace: a character moves up after 2 good sets in a row (8★ or more), or one near-perfect set done on his own. A sheet under 8★ puts the bar back to 0%.'
-        : 'Automatic, steady pace: a character moves up one step after 4 good sheets in a row (8★ or more), at most one step a day. Each good sheet adds 25%. A sheet under 8★ puts the bar back to 0%.') +
-        ' It moves down after a set under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
+        ? 'Automatic, faster pace: a character moves up after 2 good sheets (8★ or more), or one near-perfect set done on his own. A sheet under 8★ takes away 25%.'
+        : 'Automatic, steady pace: a character moves up one step after 4 good sheets (8★ or more), at most one step a day. Each good sheet adds 25%. A sheet under 8★ takes away 25%.') +
+        ' From step 2 on, it moves down after a sheet under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
     $('fixed-level-field').hidden = true;
 
     // Sessions
