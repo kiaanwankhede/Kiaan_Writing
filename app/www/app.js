@@ -530,7 +530,7 @@
   //   in a row (8 stars or more), and at most one step per day.
   // Pace "faster": 2 good sets in a row, or one near-perfect set done on his own.
   // Down: a set under 4 stars, or a set that had to be made easier half-way.
-  function paceRule() { return S.pace === 'fast' ? { sets: 2, perDay: 2 } : { sets: 4, perDay: 1 }; }
+  function paceRule() { return S.pace === 'fast' ? { sets: 2 } : { sets: 4 }; }
   // Good sheets counted towards the next step: a good one (8★ or more) adds one, a weak
   // one takes away a quarter of the way, never more, so one bad sheet can't undo the rest.
   function goodRun(ch) {
@@ -565,9 +565,9 @@
     if (st < 4 && ch.lv > 1) { ch.lv--; ch.moved = -1; ch.hist = []; return; }
     ch.hist.push({ s: Math.round(st * 10) / 10, d: today });
     if (ch.hist.length > 60) ch.hist = ch.hist.slice(-60);
-    var ups = ch.upDay === today ? ch.upN || 0 : 0, ready = goodRun(ch) >= rule.sets;
+    var ready = goodRun(ch) >= rule.sets;
     var fast = S.pace === 'fast' && st >= 9.5 && set.own;
-    if ((ready || fast) && ch.lv < LEVELS.length && ups < rule.perDay) { ch.lv++; ch.moved = 1; ch.hist = []; ch.upDay = today; ch.upN = ups + 1; }
+    if ((ready || fast) && ch.lv < LEVELS.length) { ch.lv++; ch.moved = 1; ch.hist = []; }
   }
   // Level changes wait for the next session, so the screen never changes
   // unexpectedly in the middle of practice.
@@ -1713,7 +1713,7 @@
       ? 'Steps are fixed by you. Use − and + to change a character. Switch to Automatic to let the app do it.'
       : (S.pace === 'fast'
         ? 'Automatic, faster pace: a character moves up after 2 good sheets (8★ or more), or one near-perfect set done on his own. A sheet under 8★ takes away 25%.'
-        : 'Automatic, steady pace: a character moves up one step after 4 good sheets (8★ or more), at most one step a day. Each good sheet adds 25%. A sheet under 8★ takes away 25%.') +
+        : 'Automatic, steady pace: a character moves up one step after 4 good sheets (8★ or more). Each good sheet adds 25%. A sheet under 8★ takes away 25%.') +
         ' From step 2 on, it moves down after a sheet under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
     $('fixed-level-field').hidden = true;
 
