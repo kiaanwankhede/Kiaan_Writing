@@ -36,13 +36,21 @@ days.forEach((d) => {
 // ---- per character
 H('Each character (step now · boxes · stars · restarts per box · on his own · help)');
 const steps = D.steps || {};
+// Good sheets in a row (8★ or more) towards the next step, as the app counts them.
+const need = s.pace === 'fast' ? 2 : 4;
+const toNext = (k) => {
+  const h = (steps[k] && steps[k].hist) || []; let n = 0;
+  for (let i = h.length - 1; i >= 0 && (h[i].s == null ? h[i] : h[i].s) >= 8; i--) n++;
+  const all = sheets.filter((x) => x.k === k), good = all.filter((x) => x.stars >= 8).length;
+  return ` (${Math.round((Math.min(n, need) / need) * 100)}% to the next; ${good} of ${all.length} sheets were 8★ or more)`;
+};
 const keys = [...new Set(boxes.map((b) => b.k))].sort();
 keys.forEach((k) => {
   const b = boxes.filter((x) => x.k === k);
   const own = b.filter((x) => !x.demo && !x.help && !x.assist).length;
   const half = Math.floor(b.length / 2);
   const trend = b.length >= 6 ? avg(b.slice(half).map((x) => x.st)) - avg(b.slice(0, half).map((x) => x.st)) : 0;
-  out.push(`  ${k}: step ${steps[k] ? steps[k].lv : '?'} · ${b.length} boxes · ${f1(avg(b.map((x) => x.st)))}★${trend > 0.7 ? ' ↑' : trend < -0.7 ? ' ↓' : ''} · ${f1(avg(b.map((x) => x.re)))} restarts · ${pct(own, b.length)} own · ${b.reduce((a, x) => a + x.help, 0)} help`);
+  out.push(`  ${k}: step ${steps[k] ? steps[k].lv : '?'}${toNext(k)} · ${b.length} boxes · ${f1(avg(b.map((x) => x.st)))}★${trend > 0.7 ? ' ↑' : trend < -0.7 ? ' ↓' : ''} · ${f1(avg(b.map((x) => x.re)))} restarts · ${pct(own, b.length)} own · ${b.reduce((a, x) => a + x.help, 0)} help`);
 });
 
 // ---- restarts

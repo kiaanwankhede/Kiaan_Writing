@@ -88,7 +88,7 @@
   }
   var data = load();
   var S = data.settings;
-  var APP_VERSION = '0.11.0';
+  var APP_VERSION = '0.12.0';
 
   // ---------------------------------------------------------------- activity log
   // A plain list of what happened (sheets, boxes, restarts, touches the app ignored and
@@ -540,9 +540,27 @@
     }
     return { sets: n, days: Object.keys(days).length };
   }
+  // Progress in percent. "next" = how much of the practice for the next step is done;
+  // "total" = the whole way, steps 1 to 12, including the part-way bit of this step.
+  function progressOf(key) {
+    var ch = (data.ch || {})[key];
+    if (!ch) return { lv: 1, good: 0, need: paceRule().sets, next: 0, total: 0 };
+    var need = paceRule().sets, good = S.levelMode === 'fixed' ? 0 : Math.min(goodRun(ch).sets, need);
+    return { lv: ch.lv, good: good, need: need, next: Math.round(good / need * 100), total: (ch.lv - 1 + good / need) / LEVELS.length * 100 };
+  }
+  function pctTxt(v) { return (v > 0 && v < 10 ? Math.round(v * 10) / 10 : Math.round(v)) + '%'; }
+  function stepMarkText(set) {
+    if (S.stepMark === 'off') return '';
+    var p = progressOf(set.key), eased = set.lv !== p.lv;
+    var t = (/[0-9]/.test(set.key) ? 'Number ' : 'Letter ') + set.key + ': ' + pctTxt(eased ? (set.lv - 1) / LEVELS.length * 100 : p.total) + ' done\nStep ' + set.lv + ' of ' + LEVELS.length;
+    // A sheet made easier part-way starts its new step from nothing.
+    if (S.levelMode === 'fixed') return t;
+    var next = eased ? 0 : p.next;
+    return t + ' · ' + next + '% ' + (set.lv < LEVELS.length ? 'to step ' + (set.lv + 1) : 'of the last step');
+  }
   function updateMastery(set) {
     var ch = chState(set.key), st = avgStars(set.scores), today = dayKey(Date.now()), rule = paceRule();
-    ch.sets++; ch.last = Date.now(); ch.moved = 0;
+    ch.sets++; ch.last = Date.now(); ch.moved = 0; ch.lastSt = Math.round(st * 10) / 10;
     if (S.levelMode === 'fixed') return;
     if (set.eased) { ch.moved = set.lv - ch.lv; ch.lv = set.lv; ch.hist = []; return; }
     if (st < 4) { if (ch.lv > 1) { ch.lv--; ch.moved = -1; } ch.hist = []; return; }
@@ -805,7 +823,7 @@
     $('btn-hear').hidden = L.guide !== 'memory';
     T.labelText = $('trace-label').textContent;
     // A quiet watermark for the grown-up: which step this character is on.
-    $('step-mark').textContent = S.stepMark === 'off' ? '' : 'Step ' + set.lv + ' of ' + LEVELS.length;
+    $('step-mark').textContent = stepMarkText(set);
     renderStars($('stars-trace'), true);
     show('trace');
     log('sheet', { k: set.key, lv: set.lv, boxes: keys.length, px: geo.cells[0] ? Math.round(geo.cells[0].s) : 0, tol: r1(tolUnits()), guide: L.guide });
@@ -1204,7 +1222,7 @@
         if (set.lv > 1 && S.levelMode !== 'fixed') {
           set.lv--; T.L = LEVELS[set.lv - 1]; T.lv = set.lv;
           if (T.ci + 1 < T.chars.length) T.chars[T.ci + 1] = newChar(set.key, T.L);
-          $('step-mark').textContent = S.stepMark === 'off' ? '' : 'Step ' + set.lv + ' of ' + LEVELS.length;
+          $('step-mark').textContent = stepMarkText(set);
         }
       }
       renderStars($('stars-trace'), true);
@@ -1682,14 +1700,22 @@
       li.title = i < started ? L.note : 'comes later';
       li.innerHTML = '<b></b><span></span>' + (i < started ? '<div class="pm"><button data-k="' + k + '" data-d="-1" aria-label="Easier">−</button><button data-k="' + k + '" data-d="1" aria-label="Harder">+</button></div>' : '');
       li.querySelector('b').textContent = k;
-      li.querySelector('span').textContent = i < started ? 'step ' + lv + (ch && lv < LEVELS.length ? ' · ' + Math.min(goodRun(ch).sets, paceRule().sets) + '/' + paceRule().sets : '') : 'later';
+      li.querySelector('span').textContent = i < started ? 'step ' + lv : 'later';
+      if (i < started) {
+        var pr = progressOf(k), bar = document.createElement('div');
+        bar.className = 'prog';
+        bar.innerHTML = '<i><u style="width:' + pr.next + '%"></u></i><em>' +
+          (S.levelMode === 'fixed' ? 'set by you' : pr.next + (lv < LEVELS.length ? '% to step ' + (lv + 1) : '% of last step')) + '</em>' +
+          '<em>' + (ch && ch.lastSt != null ? 'last sheet ' + fmt1(ch.lastSt) + '★' : 'no sheet yet') + '</em>';
+        li.insertBefore(bar, li.querySelector('.pm'));
+      }
       ladder.appendChild(li);
     });
     $('level-msg').textContent = S.levelMode === 'fixed'
       ? 'Steps are fixed by you. Use − and + to change a character. Switch to Automatic to let the app do it.'
       : (S.pace === 'fast'
-        ? 'Automatic, faster pace: a character moves up after 2 good sets in a row (8★ or more), or one near-perfect set done on his own.'
-        : 'Automatic, steady pace: a character moves up one step after 4 good sheets in a row (8★ or more), at most one step a day. The small "2/4" shows how many good sheets he has so far.') +
+        ? 'Automatic, faster pace: a character moves up after 2 good sets in a row (8★ or more), or one near-perfect set done on his own. A sheet under 8★ puts the bar back to 0%.'
+        : 'Automatic, steady pace: a character moves up one step after 4 good sheets in a row (8★ or more), at most one step a day. Each good sheet adds 25%. A sheet under 8★ puts the bar back to 0%.') +
         ' It moves down after a set under 4★ or one that had to be made easier. Steps 1–6 trace, 7–8 dotted, 9–10 copy, 11–12 hear and write. − and + let you adjust.';
     $('fixed-level-field').hidden = true;
 
@@ -1920,7 +1946,9 @@
     var periodTxt = P.span ? 'of the last ' + P.span + ' days' : 'since ' + fmtDay(P.start);
     var avgSt = cur.turns ? cur.st / cur.turns : null, prevSt = prev && prev.turns ? prev.st / prev.turns : null;
     var rpn = cur.tries ? cur.restarts / cur.tries : null, prevRpn = prev && prev.tries ? prev.restarts / prev.tries : null;
+    var doneP = keys.reduce(function (a, k) { return a + progressOf(k).total; }, 0);
     var tiles = [
+      ['Progress', pctTxt(keys.length ? doneP / keys.length : 0), 'of the 12 steps, for the ' + keys.length + ' characters he has started · ' + pctTxt(doneP / introOrder().length) + ' of all ' + introOrder().length],
       ['Days practised', cur.practised + '', periodTxt],
       ['Writing time', cur.ms ? fmtMin(cur.ms) : '0 min', cur.practised && cur.ms ? 'about ' + fmtMin(cur.ms / cur.practised) + ' on a day he practised' : 'time spent writing in turns'],
       [noun + ' written', cur.tries + '', cur.ownN ? Math.round(cur.own / cur.ownN * 100) + '% on his own, with no demo or help' : 'traced or written on the tablet'],
@@ -1944,7 +1972,7 @@
     var per = BB.weekly ? 'per week' : 'per day';
     $('cap-stars').textContent = 'Average stars ' + per;
     $('cap-time').textContent = 'Writing time ' + per;
-    $('cap-stars-sub').textContent = 'Out of 10. The darker line is 8★: two sets in a row at 8★ move a character up a step. Tap a column to see that ' + (BB.weekly ? 'week.' : 'day.');
+    $('cap-stars-sub').textContent = 'Out of 10. The darker line is 8★: good sheets at 8★ or more move a character up a step. Tap a column to see that ' + (BB.weekly ? 'week.' : 'day.');
     if (has) {
       var tipLine = function (b) {
         return b.t.turns ? b.label + ' · ' + b.t.turns + (b.t.turns === 1 ? ' turn' : ' turns') + ' · ' + fmtMin(b.t.ms) : b.label + ' · no practice';
@@ -1968,7 +1996,7 @@
     }
 
     // Each character in this period
-    var stepTxt = function (k) { var l = chState(k).lv; return l + ' · ' + ['', 'trace', 'dotted', 'copy', 'hear'][LEVELS[l - 1].stage]; };
+    var stepTxt = function (k) { var l = chState(k).lv; return l + ' · ' + ['', 'trace', 'dotted', 'copy', 'hear'][LEVELS[l - 1].stage] + ' · ' + pctTxt(progressOf(k).total); };
     var rows = keys.map(function (k) {
       var a = cur.c[k], b = prev && prev.c[k];
       var pr = (data.paper[k] || []).filter(function (x) { return x.r > 0 && dayKey(x.at) >= P.days[0]; });

@@ -283,7 +283,7 @@ select, input[type="text"] {
 .level-head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
 .level-head b { font-size: 24px; font-weight: 900; }
 .level-head span { color: var(--muted); font-size: 16px; }
-.ladder { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.ladder { list-style: none; margin: 0 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
 .ladder li.st2 { border-color: #C9D3FB; }
 .ladder li.st3, .ladder li.st4 { border-color: #B9DCD2; }
 .ladder li { border-radius: 12px; padding: 6px 0; text-align: center; background: var(--bg); border: 2px solid var(--line); display: grid; }
@@ -412,7 +412,12 @@ table.sessions td.muted { color: var(--muted); }
 .reward-multi img { width: 100%; height: 100%; object-fit: contain; }
 
 /* Step watermark on the writing screen (for the grown-up) */
-.step-mark { width: auto; min-width: 56px; text-align: right; font-size: 14px; font-weight: 800; color: var(--muted); opacity: .55; white-space: nowrap; align-self: center; padding-right: 6px; }
+.step-mark { width: auto; min-width: 56px; text-align: right; font-size: 14px; font-weight: 800; color: var(--muted); opacity: .7; white-space: pre; line-height: 1.35; align-self: center; padding-right: 6px; }
 
 /* Logs panel */
 .log-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 4px; }
+
+.ladder .prog { display: grid; gap: 2px; padding: 4px 8px 0; }
+.ladder .prog i { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.ladder .prog u { display: block; height: 100%; background: var(--primary); }
+.ladder .prog em { font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; }
